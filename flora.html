@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flora Canvas — MAX MA COLLECTION | Infinite 2D Gallery</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#0d0d0d',
+              surface: '#141414',
+              card: '#111111',
+              border: '#222222',
+              muted: '#888888',
+              gold: '#D4AF37',
+            },
+          },
+          fontFamily: {
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            sans: ['Montserrat', 'Helvetica', 'Arial', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Google Fonts: Cormorant Garamond & Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- OpenCC-js for Traditional/Simplified Chinese Conversion -->
+  <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #0d0d0d;
+      color: #e6e6e6;
+      font-family: 'Montserrat', sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .light html, .light body, body.light-mode {
+      background-color: #f7f7f7;
+      color: #1a1a1a;
+    }
+
+    .font-serif-title {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* Glass Header matching index_2.html */
+    #site-header {
+      background: rgba(13, 13, 13, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    .light #site-header {
+      background: rgba(247, 247, 247, 0.88);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      color: #1a1a1a;
+    }
+
+    /* Infinite 2D canvas viewport */
+    #galleryViewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      background-color: #0d0d0d;
+      transition: background-color 0.3s ease;
+    }
+    .light #galleryViewport {
+      background-color: #f7f7f7;
+    }
+    #galleryViewport.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* Pooled floral tile cards */
+    .canvas-tile {
+      position: absolute;
+      top: 0;
+      left: 0;
+      will-change: transform;
+      transform-origin: center center;
+    }
+    .canvas-tile-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 3px;
+      overflow: hidden;
+      background-color: #141414;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
+      cursor: pointer;
+    }
+    .light .canvas-tile-inner {
+      background-color: #eaeaea;
+      border-color: rgba(0, 0, 0, 0.08);
+    }
+    .canvas-tile-inner:hover {
+      transform: scale(1.03);
+      border-color: rgba(212, 175, 55, 0.55);
+    }
+    .canvas-tile-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: brightness(0.92) contrast(1.05);
+      transition: filter 0.45s ease;
+    }
+    .canvas-tile-inner:hover .canvas-tile-img {
+      filter: brightness(1.02) contrast(1.08);
+    }
+
+    /* Floating hover caption tooltip */
+    #hoverTooltip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 45;
+      transform: translate(14px, 14px);
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+    #hoverTooltip.is-visible {
+      opacity: 1;
+    }
+
+    /* Lightbox fade */
+    @keyframes lightboxFade {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .lightbox-enter {
+      animation: lightboxFade 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="selection:bg-white selection:text-black [.light_&]:selection:bg-black [.light_&]:selection:text-white">
+
+  <!-- Header matching index_2.html -->
+  <header id="site-header" class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 md:px-12 py-6">
+    <div class="flex items-center space-x-3 w-1/2 md:w-1/4">
+      <a href="index.html" class="inline-flex items-center space-x-3 group">
+        <span class="text-xs uppercase tracking-[0.3em] font-medium text-white [.light_&]:text-neutral-900 group-hover:opacity-80 transition-opacity" data-i18n="brand-name">MaxMa Collection</span>
+        <span class="text-[10px] text-neutral-400 [.light_&]:text-neutral-600 border border-neutral-700 [.light_&]:border-neutral-300 px-2 py-0.5 rounded-full hidden sm:inline-block">EDITION 2026</span>
+      </a>
+    </div>
+
+    <!-- Navigation matching index_2.html -->
+    <nav class="hidden md:flex justify-center space-x-8 text-xs tracking-[0.2em] uppercase text-neutral-300 [.light_&]:text-neutral-600 w-2/4 text-center">
+      <a href="#hero" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-home">Home</a>
+      <a href="gallery.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-gallery">Gallery</a>
+      <a href="photobooks.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-perspectives">Photobooks</a>
+      <a href="exhibition.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-exhibition">Virtual Space</a>
+    </nav>
+
+    <!-- Right Controls: EN / 繁 / 简 + Theme Toggle + Mobile Menu -->
+    <div class="flex justify-end items-center space-x-4 w-1/2 md:w-1/4">
+      <div class="hidden md:flex items-center space-x-2 text-[10px] uppercase tracking-[0.15em] text-neutral-300 [.light_&]:text-neutral-600">
+        <button id="lang-en" type="button" onclick="setLanguage('en')" class="text-white [.light_&]:text-neutral-900 font-medium transition-colors">EN</button>
+        <span class="text-neutral-600">/</span>
+        <button id="lang-tc" type="button" onclick="setLanguage('tc')" class="hover:text-white [.light_&]:hover:text-black transition-colors">繁</button>
+        <span class="text-neutral-600">/</span>
+        <button id="lang-sc" type="button" onclick="setLanguage('sc')" class="hover:text-white [.light_&]:hover:text-black transition-colors">简</button>
+      </div>
+
+      <button id="theme-toggle" type="button" onclick="toggleTheme()" class="hidden md:flex items-center justify-center w-8 h-8 rounded-full border border-neutral-700 [.light_&]:border-neutral-300 hover:border-white [.light_&]:hover:border-neutral-900 text-neutral-300 [.light_&]:text-neutral-700 transition-all duration-300" aria-label="Toggle Theme">
+        <i data-lucide="sun" id="sun-icon" class="w-3.5 h-3.5 hidden"></i>
+        <i data-lucide="moon" id="moon-icon" class="w-3.5 h-3.5 block"></i>
+      </button>
+
+      <button id="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" class="md:hidden flex items-center justify-center w-8 h-8 text-neutral-300 [.light_&]:text-neutral-800" aria-label="Toggle Menu">
+        <i data-lucide="menu" id="menu-icon" class="w-5 h-5 block"></i>
+        <i data-lucide="x" id="close-icon" class="w-5 h-5 hidden"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Menu Overlay matching index_2.html -->
+  <div id="mobile-menu" class="fixed inset-0 bg-[#0d0d0d] [.light_&]:bg-[#f7f7f7] z-40 flex flex-col justify-center items-center space-y-8 text-sm uppercase tracking-[0.3em] text-neutral-300 [.light_&]:text-neutral-700 opacity-0 pointer-events-none transition-all duration-300 md:hidden">
+    <a href="#hero" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-home">Home</a>
+    <a href="gallery.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-gallery">Gallery</a>
+    <a href="photobooks.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-perspectives">Photobooks</a>
+    <a href="exhibition.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-exhibition">Virtual Space</a>
+    <div class="flex items-center space-x-3 text-xs tracking-[0.2em] pt-2">
+      <button type="button" onclick="setLanguage('en'); toggleMobileMenu();">EN</button>
+      <span>/</span>
+      <button type="button" onclick="setLanguage('tc'); toggleMobileMenu();">繁</button>
+      <span>/</span>
+      <button type="button" onclick="setLanguage('sc'); toggleMobileMenu();">简</button>
+    </div>
+    <button type="button" onclick="toggleTheme(); toggleMobileMenu();" class="text-xs uppercase tracking-[0.2em] text-neutral-400">
+      THEME
+    </button>
+  </div>
+
+  <!-- Floating Hover Tooltip -->
+  <div id="hoverTooltip" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#141414]/95 [.light_&]:bg-white/95 text-white [.light_&]:text-neutral-900 border border-white/15 [.light_&]:border-black/10 text-[10px] tracking-[0.14em] uppercase shadow-lg">
+    <span id="tooltipTitle" class="font-medium">Flora-01</span>
+    <span class="text-[#D4AF37]">·</span>
+    <span id="tooltipNote" class="opacity-75">Flora Archive</span>
+  </div>
+
+  <!-- Infinite 2D Floral Canvas -->
+  <main id="galleryViewport" aria-label="Infinite 2D Flora Gallery Canvas"></main>
+
+  <!-- Gallery-Matched Editorial Lightbox Modal (Variety & Description only) -->
+  <div
+    id="detailModal"
+    class="fixed inset-0 z-50 hidden bg-[#070707]/95 backdrop-blur-2xl flex-col justify-between p-4 sm:p-6 md:p-10 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Flora Detail Lightbox"
+  >
+    <!-- Lightbox Header -->
+    <div class="flex items-center justify-between w-full max-w-[1700px] mx-auto z-20 pb-4 border-b border-neutral-900 shrink-0">
+      <div class="flex items-center space-x-4 text-xs tracking-[0.25em] text-neutral-500 uppercase">
+        <span id="modalIndex" class="text-white font-medium">1</span>
+        <span>/</span>
+        <span id="modalTotal">49</span>
+        <span id="modalHeaderTitle" class="hidden sm:inline-block border-l border-neutral-800 pl-4 font-serif-title text-base text-white">
+          FLORA-01
+        </span>
+      </div>
+
+      <button
+        id="modalCloseBtn"
+        type="button"
+        class="p-2.5 rounded-full bg-brand-surface border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 transition-all cursor-pointer"
+        aria-label="Close Lightbox"
+      >
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Lightbox Body -->
+    <div id="modalBody" class="flex-grow flex flex-col lg:flex-row items-center justify-center w-full max-w-[1700px] mx-auto my-auto gap-6 relative py-4 lightbox-enter">
+      <!-- Image Stage with Fixed-Height Navigation Anchors -->
+      <div class="relative flex-grow w-full h-[50vh] lg:h-[78vh] flex items-center justify-center px-10 sm:px-14">
+        <button
+          id="modalPrevBtn"
+          type="button"
+          class="absolute left-0 sm:left-2 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/80 text-neutral-200 hover:text-white hover:bg-black border border-neutral-800 transition-colors shadow-lg cursor-pointer"
+          aria-label="Previous Plate"
+        >
+          <i data-lucide="chevron-left" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+
+        <img
+          id="modalImg"
+          src=""
+          alt=""
+          class="max-h-full w-auto max-w-full object-contain rounded-lg shadow-2xl border border-neutral-800/50"
+        />
+
+        <button
+          id="modalNextBtn"
+          type="button"
+          class="absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/80 text-neutral-200 hover:text-white hover:bg-black border border-neutral-800 transition-colors shadow-lg cursor-pointer"
+          aria-label="Next Plate"
+        >
+          <i data-lucide="chevron-right" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+      </div>
+
+      <!-- Info Sidebar: Variety Name & Description Only -->
+      <div class="w-full lg:w-80 bg-brand-surface/90 border border-neutral-800 rounded-xl p-5 text-xs shrink-0 backdrop-blur-lg max-h-[40vh] lg:max-h-[78vh] overflow-y-auto">
+        <span id="modalCategory" class="text-[10px] uppercase tracking-[0.25em] text-neutral-400 block mb-1.5">FLORA</span>
+        <h2 id="modalTitle" class="font-serif-title text-2xl text-white font-normal leading-snug">Cherry Blossom</h2>
+        <div class="w-10 h-[1px] bg-neutral-800 my-4"></div>
+        <p id="modalDescription" class="text-neutral-300 text-[12px] font-light leading-relaxed">
+          Archival botanical study from the MaxMa Collection.
+        </p>
+      </div>
+    </div>
+
+    <!-- Lightbox Footer Instruction -->
+    <div class="w-full text-center pt-2 border-t border-neutral-900 text-[10px] uppercase tracking-[0.3em] text-neutral-500 shrink-0" data-i18n="lightbox-hint">
+      USE ARROW KEYS OR BUTTONS TO NAVIGATE • ESC TO CLOSE
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    let currentLang = 'en';
+
+    function convertTextLang(text, lang) {
+      if (!text) return '';
+      if (lang === 'en' || lang === 'tc') return text;
+      if (lang === 'sc' && window.OpenCC) {
+        try {
+          return OpenCC.Converter({ from: 'hk', to: 'cn' })(text);
+        } catch (e) {
+          return text;
+        }
+      }
+      return text;
+    }
+
+    const FLORA_VARIETIES = [
+      { en: 'Someiyoshino Cherry', tc: '染井吉野櫻', descEn: 'Pale pink-white petals opening in early spring with a soft, fleeting canopy.', descTc: '初春盛開的粉白花瓣，花期短暫而雅緻，呈現輕盈的樹冠層次。' },
+      { en: 'Camellia Japonica', tc: '日本山茶', descEn: 'Glossy evergreen leaves framing layered crimson petals with quiet symmetry.', descTc: '油亮常綠葉片襯托層疊深紅花瓣，結構飽滿而具古典對稱感。' },
+      { en: 'Triumph Tulip', tc: '凱旋鬱金香', descEn: 'Cup-shaped blooms in saturated hues holding crisp architectural lines.', descTc: '杯狀花冠色彩濃烈，線條俐落，展現鮮明的幾何張力。' },
+      { en: 'Provence Lavender', tc: '普羅旺斯薰衣草', descEn: 'Slender violet spikes swaying in warm breeze with aromatic silver foliage.', descTc: '纖細紫羅蘭花穗隨微風搖曳，銀灰葉片散發沉靜草本氣息。' },
+      { en: 'Lotus Nelumbo', tc: '荷花', descEn: 'Broad waxy pads lifting luminous pink-ivory blossoms above still water.', descTc: '寬闊蠟質荷葉托起溫潤粉白花朵，於靜水上形成清雅倒影。' },
+      { en: 'Hydrangea Macrophylla', tc: '繡球花', descEn: 'Clustered florets shifting from powder blue to soft violet in diffused light.', descTc: '細碎小花簇集成球，在漫射光下由粉藍過渡至柔和紫調。' },
+      { en: 'Peony Lactiflora', tc: '芍藥', descEn: 'Lush ruffled petals unfolding into generous spheres of blush and rose.', descTc: '豐盈皺褶花瓣層層舒展，綻放胭脂與玫瑰交織的圓潤花姿。' },
+      { en: 'Japanese Maple Leaf', tc: '雞爪楓', descEn: 'Fine palmate foliage glowing in vermilion and amber along woodland edges.', descTc: '細緻掌狀葉片在林緣透出朱紅與琥珀光澤，富秋意韻律。' },
+      { en: 'Magnolia Soulangeana', tc: '紫玉蘭', descEn: 'Sculptural goblet blooms emerging on bare branches before full leaf-out.', descTc: '於展葉前先在枝頭綻放如酒杯般的雕塑感花朵，線條沉穩。' },
+      { en: 'White Calla Lily', tc: '白海芋', descEn: 'Smooth ivory spathe spiraling around a golden spadix with minimalist poise.', descTc: '光滑象牙白佛焰苞圍繞金黃肉穗花序，氣質極簡純淨。' },
+      { en: 'Blue Cornflower', tc: '矢車菊', descEn: 'Fringed cobalt petals bringing crisp meadow contrast under open skies.', descTc: '鋸齒狀鈷藍花瓣在開闊天光下顯得清澈明朗，具野趣層次。' },
+      { en: 'Golden Wattle', tc: '金合歡', descEn: 'Feathery blue-green fronds dusted with fluffy spheres of warm yellow pollen.', descTc: '羽毛狀藍綠枝葉綴滿毛茸茸金黃花球，洋溢暖陽質感。' },
+      { en: 'Wild Poppy', tc: '虞美人', descEn: 'Paper-thin scarlet petals catching backlight like translucent silk.', descTc: '薄如蟬翼的猩紅花瓣在逆光下如半透明絲綢般透亮。' },
+      { en: 'Iris Sibirica', tc: '西伯利亞鳶尾', descEn: 'Arching sword-like leaves above violet-veined falls and delicate crests.', descTc: '劍形葉片拱托紫脈垂瓣，花型修長而富東方筆意。' },
+      { en: 'Garden Rose', tc: '庭園玫瑰', descEn: 'Spiral quartered petals holding muted dusk tones and layered fragrance.', descTc: '螺旋分瓣花心蘊含暮色般的柔和色調，層次細膩豐富。' },
+      { en: 'Sunflower Helianthus', tc: '向日葵', descEn: 'Radiant golden ray florets framing a dense dark seed disc in midday sun.', descTc: '放射狀金黃舌狀花圍繞深色花盤，在正午陽光下輪廓鮮明。' },
+      { en: 'Wisteria Floribunda', tc: '紫藤', descEn: 'Cascading racemes of lilac blossoms hanging like curtains over timber trellises.', descTc: '垂墜的淡紫花穗如簾幕般懸掛於棚架之上，動感柔和。' },
+      { en: 'Anemone Coronaria', tc: '銀蓮花', descEn: 'Velvety dark centers contrasting sharply against crisp white or plum petals.', descTc: '絲絨般深色花心與純白或李紫花瓣形成鮮明對比。' },
+      { en: 'Dahlia Pinnata', tc: '大麗花', descEn: 'Geometric concentric bracts forming sculptural rosettes in late summer.', descTc: '幾何同心排列的花瓣構築出晚夏特有的雕塑感花球。' },
+      { en: 'Snowdrop Galanthus', tc: '雪花蓮', descEn: 'Nodding white bells emerging through winter frost with green-tipped inner segments.', descTc: '於冬霜中低垂的白色鈴鐺花，內瓣帶綠斑，顯得清冽堅韌。' },
+      { en: 'Plum Blossom', tc: '梅花', descEn: 'Five-petaled blossoms clinging to gnarled dark wood in crisp cold air.', descTc: '五瓣清香傲立於蒼勁深色枝幹之上，氣韻冷冽高雅。' },
+      { en: 'Eucalyptus Cinerea', tc: '銀葉尤加利', descEn: 'Rounded frosted silver-blue leaves arranged in rhythmic opposite pairs.', descTc: '圓潤帶霜的銀藍葉片成對排列，帶有規律而靜謐的節奏。' },
+      { en: 'Foxglove Digitalis', tc: '毛地黃', descEn: 'Tall spires lined with speckled tubular bells rising above woodland clearings.', descTc: '高挑花序綴滿斑點鐘形花冠，在林間空地格外修長。' },
+      { en: 'Cosmos Bipinnatus', tc: '大波斯菊', descEn: 'Feathery stems supporting translucent rose-pink discs against evening haze.', descTc: '纖細枝梗托起半透明粉紅花盤，在暮靄中顯得輕盈。' },
+      { en: 'Delphinium Elatum', tc: '飛燕草', descEn: 'Layered azure and periwinkle florets climbing vertical garden stalks.', descTc: '天藍與長春花紫小花沿直立花莖層疊盛開，色彩清透。' },
+      { en: 'Marigold Tagetes', tc: '萬壽菊', descEn: 'Dense ruffled saffron blooms radiating earthy warmth across sunlit beds.', descTc: '緊密皺褶的番紅花色花朵，在向陽花壇散發溫暖氣息。' },
+      { en: 'Phalaenopsis Orchid', tc: '蝴蝶蘭', descEn: 'Broad symmetrical petals floating along arching stems in quiet studio light.', descTc: '寬闊對稱的花瓣沿弧形花梗舒展，在柔和光線下如蝶翼。' },
+      { en: 'Rhododendron', tc: '杜鵑花', descEn: 'Trumpet-shaped clusters blanketing misty mountain slopes in spring.', descTc: '喇叭狀花簇在春日覆蓋雲霧山坡，色彩飽滿而富有生命力。' },
+      { en: 'Sweet Pea Lathyrus', tc: '香豌豆', descEn: 'Ruffled butterfly wings in pastel coral and cream climbing delicate tendrils.', descTc: '珊瑚粉與奶白交錯的蝶形花瓣攀附捲鬚，線條柔美。' },
+      { en: 'Ranunculus Asiaticus', tc: '陸蓮花', descEn: 'Paper-thin concentric petals packing tightly into luminous apricot cups.', descTc: '薄如紙的同心花瓣緊密包覆，呈現杏色杯狀光澤。' },
+      { en: 'Chrysanthemum', tc: '秋菊', descEn: 'Quilled and incurved petals celebrating autumn clarity and disciplined form.', descTc: '管狀與內捲花瓣展現秋日清朗與嚴謹的造型美學。' },
+      { en: 'Bluebell Hyacinthoides', tc: '藍鈴花', descEn: 'Arched stems nodding with violet-blue bells across shaded spring floors.', descTc: '微彎花莖垂掛藍紫鈴花，在林蔭地面鋪成一片靜謐藍海。' },
+      { en: 'Hibiscus Rosa-Sinensis', tc: '朱槿', descEn: 'Wide trumpet petals extending a slender stamen column under tropical sun.', descTc: '寬闊喇叭花冠伸出修長花蕊，在熱帶陽光下張力十足。' },
+      { en: 'Jasmine Sambac', tc: '茉莉花', descEn: 'Small star-like white blossoms releasing rich night-blooming fragrance.', descTc: '細小星形白花於夜色中綻放，散發濃郁而清雅的香氣。' },
+      { en: 'Lavender Stoechas', tc: '羽葉薰衣草', descEn: 'Deep purple cones topped with rabbit-ear bracts along dry coastal slopes.', descTc: '深紫花穗頂端帶有如兔耳般的苞片，見於乾燥海岸坡地。' },
+      { en: 'Clematis Jackmanii', tc: '鐵線蓮', descEn: 'Velvet indigo stars climbing latticework with prominent pale stamens.', descTc: '絲絨靛藍星形花朵攀附格架，淺色雄蕊點綴其間。' },
+      { en: 'Tulip Parrot', tc: '鸚鵡鬱金香', descEn: 'Feathered, twisted petals streaked with chartreuse green and carmine.', descTc: '羽狀扭曲的花瓣交織黃綠與胭脂色紋，姿態奔放。' },
+      { en: 'Osmanthus Fragrans', tc: '桂花', descEn: 'Tiny apricot clusters hidden within leathery leaves with unmistakable autumn scent.', descTc: '細小杏黃花簇隱於革質葉間，承載標誌性的秋日香氣。' },
+      { en: 'Agapanthus Africanus', tc: '百子蓮', descEn: 'Umbels of cobalt trumpets crowning tall smooth stems in summer gardens.', descTc: '鈷藍小花傘狀聚生於修長花莖頂端，夏日線條俐落。' },
+      { en: 'Echinacea Purpurea', tc: '紫錐花', descEn: 'Bristled copper cones surrounded by drooping magenta petals in late summer.', descTc: '帶刺銅色花心環繞微垂洋紅花瓣，具自然野性美感。' },
+      { en: 'Peony Tree Moutan', tc: '牡丹', descEn: 'Broad silk-like petals opening into grand, composed botanical plates.', descTc: '寬闊如絲綢般的花瓣舒展，呈現莊重而舒朗的構圖。' },
+      { en: 'Daffodil Narcissus', tc: '水仙', descEn: 'Golden trumpets framed by six-pointed pale stars heralding early thaw.', descTc: '金黃副冠襯托六角淺色花被，象徵寒冬消融後的初春。' },
+      { en: 'Salvia Nemorosa', tc: '鼠尾草', descEn: 'Velvety violet wands adding vertical rhythm beside stone garden borders.', descTc: '絲絨紫花穗為石砌花壇增添挺拔的垂直節奏。' },
+      { en: 'Camellia Sasanqua', tc: '茶梅', descEn: 'Single-layer rose-pink petals drifting softly across damp winter moss.', descTc: '單層玫瑰粉花瓣輕落於濕潤冬苔之上，畫面恬靜。' },
+      { en: 'Zinnia Elegans', tc: '百日草', descEn: 'Crisp layered discs in coral and ochre holding vivid form through heat.', descTc: '珊瑚與赭黃層疊花盤在炎夏中依然挺立，色彩明快。' },
+      { en: 'Lupinus Polyphyllus', tc: '魯冰花', descEn: 'Dense pea-like spires in indigo and cream rising along alpine roadsides.', descTc: '靛藍與奶白交錯的密集花穗沿高山路緣拔地而起。' },
+      { en: 'Orchid Cymbidium', tc: '蕙蘭', descEn: 'Linear arching leaves and olive-gold blossoms embodying quiet scholar gardens.', descTc: '修長垂葉與橄欖金花朵，體現文人庭院的含蓄氣韻。' },
+      { en: 'Poppy Iceland', tc: '冰島罌粟', descEn: 'Crumpled pastel petals in buttercream and apricot glowing on slender stems.', descTc: '奶油黃與杏粉皺褶花瓣在纖細花莖上透出柔和微光。' },
+      { en: 'Rosehip Rosa Canina', tc: '狗薔薇果', descEn: 'Glossy scarlet hips lingering on thorny branches into crisp late autumn.', descTc: '亮澤猩紅果實於深秋枝頭留存，為畫面添上收束之筆。' }
+    ];
+
+    // Flora-01.webp to Flora-49.webp (49 unique plates, staggered editorial collage)
+    const FLORA_BASE_URL = "https://noreg714.github.io/my-photo-album/images/";
+    const FLORA_COUNT = 49;
+    const FLORA_WORKS = Array.from({ length: FLORA_COUNT }, (_, idx) => {
+      const num = String(idx + 1).padStart(2, "0");
+      const v = FLORA_VARIETIES[idx % FLORA_VARIETIES.length];
+      return {
+        code: `Flora-${num}`,
+        varietyEn: v.en,
+        varietyTc: v.tc,
+        botanical: `Plate ${num} / ${FLORA_COUNT}`,
+        category: { en: 'Flora', tc: '花卉典藏' },
+        description: { en: v.descEn, tc: v.descTc },
+        url: `${FLORA_BASE_URL}Flora-${num}.webp`
+      };
+    });
+
+    const GRID_COLS = 7;
+    const GRID_ROWS = 7;
+
+    // Asymmetric editorial ratios (compact scaled up slightly for stronger presence)
+    const SIZE_PRESETS = {
+      tall:      { w: 232, h: 318 },
+      landscape: { w: 274, h: 180 },
+      square:    { w: 222, h: 222 },
+      compact:   { w: 224, h: 176 },
+      wide:      { w: 308, h: 174 }
+    };
+
+    const CELL_PATTERN = [
+      'landscape', 'tall',      'square',    'wide',      'compact',   'tall',      'landscape',
+      'compact',   'landscape', 'tall',      'square',    'landscape', 'compact',   'tall',
+      'tall',      'square',    'landscape', 'compact',   'tall',      'wide',      'square',
+      'square',    'wide',      'compact',   'tall',      'landscape', 'square',    'compact',
+      'landscape', 'compact',   'tall',      'landscape', 'square',    'wide',      'tall',
+      'compact',   'tall',      'wide',      'square',    'compact',   'landscape', 'square',
+      'tall',      'landscape', 'square',    'compact',   'tall',      'landscape', 'wide'
+    ];
+
+    let colSpacing = 450;
+    let rowSpacing = 460;
+    let worldW = GRID_COLS * colSpacing;
+    let worldH = GRID_ROWS * rowSpacing;
+
+    const DRIFT_SPEED_X = 0.09;
+    const DRIFT_SPEED_Y = 0.07;
+
+    const viewport = document.getElementById('galleryViewport');
+    const hoverTooltip = document.getElementById('hoverTooltip');
+    const tooltipTitle = document.getElementById('tooltipTitle');
+    const tooltipNote = document.getElementById('tooltipNote');
+
+    const detailModal = document.getElementById('detailModal');
+    const modalIndex = document.getElementById('modalIndex');
+    const modalTotal = document.getElementById('modalTotal');
+    const modalHeaderTitle = document.getElementById('modalHeaderTitle');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+    const modalBody = document.getElementById('modalBody');
+    const modalImg = document.getElementById('modalImg');
+    const modalCategory = document.getElementById('modalCategory');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDescription = document.getElementById('modalDescription');
+    const modalPrevBtn = document.getElementById('modalPrevBtn');
+    const modalNextBtn = document.getElementById('modalNextBtn');
+
+    let scrollX = 0;
+    let scrollY = 0;
+    let velX = 0;
+    let velY = 0;
+    let isDragging = false;
+    let isHoveringTile = false;
+    let lastX = 0;
+    let lastY = 0;
+    let dragDist = 0;
+    let activeModalIndex = 0;
+    const tileElements = [];
+
+    function mod(n, m) {
+      return ((n % m) + m) % m;
+    }
+
+    function updateGridMetrics() {
+      const isMobile = window.innerWidth < 640;
+      colSpacing = isMobile ? 345 : 450;
+      rowSpacing = isMobile ? 360 : 460;
+      worldW = GRID_COLS * colSpacing;
+      worldH = GRID_ROWS * rowSpacing;
+    }
+
+    function setInitialCamera() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      scrollX = -((colSpacing * 2.45) - vw / 2);
+      scrollY = -((rowSpacing * 2.05) - vh / 2) + 28;
+      velX = 0;
+      velY = 0;
+    }
+
+    function getVarietyName(work) {
+      return currentLang === 'en' ? work.varietyEn : convertTextLang(work.varietyTc, currentLang);
+    }
+
+    function buildCanvasTiles() {
+      updateGridMetrics();
+      viewport.innerHTML = '';
+      tileElements.length = 0;
+
+      const isMobile = window.innerWidth < 640;
+      const scale = isMobile ? 0.78 : 1;
+
+      for (let i = 0; i < FLORA_COUNT; i++) {
+        const col = i % GRID_COLS;
+        const row = Math.floor(i / GRID_COLS);
+        const work = FLORA_WORKS[i];
+        const presetKey = CELL_PATTERN[i % CELL_PATTERN.length];
+        const preset = SIZE_PRESETS[presetKey];
+
+        const cardW = Math.round(preset.w * scale);
+        const cardH = Math.round(preset.h * scale);
+
+        const staggerX = (row % 2 === 0 ? -1 : 1) * (colSpacing - cardW) * 0.14;
+        const staggerY = (col % 2 === 0 ? -1 : 1) * (rowSpacing - cardH) * 0.15;
+        const microShiftX = Math.sin(i * 3.1) * ((colSpacing - cardW) * 0.12);
+        const microShiftY = Math.cos(i * 2.4) * ((rowSpacing - cardH) * 0.12);
+
+        const baseX = col * colSpacing + (colSpacing - cardW) / 2 + staggerX + microShiftX;
+        const baseY = row * rowSpacing + (rowSpacing - cardH) / 2 + staggerY + microShiftY;
+
+        const el = document.createElement('div');
+        el.className = 'canvas-tile';
+        el.style.width = `${cardW}px`;
+        el.style.height = `${cardH}px`;
+
+        const inner = document.createElement('div');
+        inner.className = 'canvas-tile-inner';
+
+        const img = document.createElement('img');
+        img.className = 'canvas-tile-img';
+        img.src = work.url;
+        img.alt = work.varietyEn;
+        img.loading = 'lazy';
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = `https://placehold.co/${cardW}x${cardH}/141414/D4AF37?text=${encodeURIComponent(work.code)}`;
+        };
+
+        inner.appendChild(img);
+        el.appendChild(inner);
+        viewport.appendChild(el);
+
+        inner.addEventListener('mouseenter', () => {
+          isHoveringTile = true;
+          tooltipTitle.textContent = getVarietyName(work);
+          tooltipNote.textContent = work.botanical;
+          hoverTooltip.classList.add('is-visible');
+        });
+        inner.addEventListener('mouseleave', () => {
+          isHoveringTile = false;
+          hoverTooltip.classList.remove('is-visible');
+        });
+        inner.addEventListener('click', () => {
+          if (dragDist < 8) openModal(i);
+        });
+
+        tileElements.push({
+          el,
+          baseX,
+          baseY,
+          parallaxFactor: 1.0
+        });
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      buildCanvasTiles();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      hoverTooltip.style.left = `${e.clientX}px`;
+      hoverTooltip.style.top = `${e.clientY}px`;
+    });
+
+    viewport.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragDist = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velX = 0;
+      velY = 0;
+      viewport.classList.add('is-dragging');
+      hoverTooltip.classList.remove('is-visible');
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      dragDist += Math.hypot(dx, dy);
+      scrollX += dx;
+      scrollY += dy;
+      velX = dx * 0.92;
+      velY = dy * 0.92;
+    });
+
+    function endDrag() {
+      isDragging = false;
+      viewport.classList.remove('is-dragging');
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      velX -= e.deltaX * 0.22;
+      velY -= e.deltaY * 0.22;
+      velX = Math.max(Math.min(velX, 42), -42);
+      velY = Math.max(Math.min(velY, 42), -42);
+    }, { passive: false });
+
+    function render() {
+      if (!isDragging && detailModal.classList.contains('hidden')) {
+        const driftScale = isHoveringTile ? 0.25 : 1;
+        scrollX += DRIFT_SPEED_X * driftScale + velX;
+        scrollY += DRIFT_SPEED_Y * driftScale + velY;
+        velX *= 0.93;
+        velY *= 0.93;
+        if (Math.abs(velX) < 0.02) velX = 0;
+        if (Math.abs(velY) < 0.02) velY = 0;
+      }
+
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const padX = (worldW - vw) / 2;
+      const padY = (worldH - vh) / 2;
+      const skewX = Math.max(Math.min(velX * 0.05, 1.4), -1.4);
+
+      for (let i = 0; i < tileElements.length; i++) {
+        const t = tileElements[i];
+        const x = mod(t.baseX + scrollX * t.parallaxFactor + padX, worldW) - padX;
+        const y = mod(t.baseY + scrollY * t.parallaxFactor + padY, worldH) - padY;
+        t.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) skewX(${(-skewX).toFixed(2)}deg)`;
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    function openModal(index) {
+      activeModalIndex = index;
+      updateModalContent();
+      detailModal.classList.remove('hidden');
+      detailModal.classList.add('flex');
+      hoverTooltip.classList.remove('is-visible');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      detailModal.classList.add('hidden');
+      detailModal.classList.remove('flex');
+    }
+
+    function updateModalContent() {
+      const work = FLORA_WORKS[activeModalIndex];
+      if (!work) return;
+
+      modalBody.classList.remove('lightbox-enter');
+      void modalBody.offsetWidth;
+      modalBody.classList.add('lightbox-enter');
+
+      const varietyName = getVarietyName(work);
+      const catText = currentLang === 'en' ? work.category.en : convertTextLang(work.category.tc, currentLang);
+      const descText = currentLang === 'en' ? work.description.en : convertTextLang(work.description.tc, currentLang);
+
+      modalIndex.textContent = String(activeModalIndex + 1);
+      modalTotal.textContent = String(FLORA_WORKS.length);
+      modalHeaderTitle.textContent = varietyName.toUpperCase();
+
+      modalImg.src = work.url;
+      modalImg.alt = varietyName;
+
+      modalCategory.textContent = catText;
+      modalTitle.textContent = varietyName;
+      modalDescription.textContent = descText;
+    }
+
+    modalCloseBtn.addEventListener('click', closeModal);
+    modalPrevBtn.addEventListener('click', () => {
+      activeModalIndex = (activeModalIndex - 1 + FLORA_WORKS.length) % FLORA_WORKS.length;
+      updateModalContent();
+    });
+    modalNextBtn.addEventListener('click', () => {
+      activeModalIndex = (activeModalIndex + 1) % FLORA_WORKS.length;
+      updateModalContent();
+    });
+    detailModal.addEventListener('click', (e) => {
+      if (e.target === detailModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!detailModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeModal();
+        if (e.key === 'ArrowLeft') modalPrevBtn.click();
+        if (e.key === 'ArrowRight') modalNextBtn.click();
+      }
+    });
+
+    // Theme & Mobile Menu
+    function toggleTheme() {
+      document.documentElement.classList.toggle('light');
+      const isLight = document.documentElement.classList.contains('light');
+      document.getElementById('sun-icon')?.classList.toggle('hidden', !isLight);
+      document.getElementById('moon-icon')?.classList.toggle('hidden', isLight);
+      lucide.createIcons();
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      const isOpen = menu.classList.contains('opacity-100');
+      menu.classList.toggle('opacity-100', !isOpen);
+      menu.classList.toggle('pointer-events-auto', !isOpen);
+      menu.classList.toggle('opacity-0', isOpen);
+      menu.classList.toggle('pointer-events-none', isOpen);
+    }
+
+    // Multi-language support matching index_2.html & gallery.html
+    const translations = {
+      en: {
+        'brand-name': 'MaxMa Collection',
+        'nav-home': 'Home',
+        'nav-gallery': 'Gallery',
+        'nav-perspectives': 'Photobooks',
+        'nav-exhibition': 'Virtual Space',
+        'lightbox-hint': 'USE ARROW KEYS OR BUTTONS TO NAVIGATE • ESC TO CLOSE'
+      },
+      tc: {
+        'brand-name': 'MaxMa Collection',
+        'nav-home': '首頁',
+        'nav-gallery': '光影藝廊',
+        'nav-perspectives': '攝影集',
+        'nav-exhibition': '虛擬展廳',
+        'lightbox-hint': '使用方向鍵或按鈕切換 • 按 ESC 關閉'
+      }
+    };
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      if (lang === 'en') {
+        applyTranslations(translations.en);
+      } else if (lang === 'tc') {
+        applyTranslations(translations.tc);
+      } else if (lang === 'sc' && window.OpenCC) {
+        const converter = OpenCC.Converter({ from: 'hk', to: 'cn' });
+        const sc = {};
+        Object.keys(translations.tc).forEach((k) => { sc[k] = converter(translations.tc[k]); });
+        applyTranslations(sc);
+      }
+      if (!detailModal.classList.contains('hidden')) {
+        updateModalContent();
+      }
+    }
+
+    function applyTranslations(dict) {
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    buildCanvasTiles();
+    setInitialCamera();
+    render();
+  </script>
+</body>
+</html>
