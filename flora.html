@@ -236,9 +236,9 @@
 
   <!-- Floating Hover Tooltip -->
   <div id="hoverTooltip" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#141414]/95 [.light_&]:bg-white/95 text-white [.light_&]:text-neutral-900 border border-white/15 [.light_&]:border-black/10 text-[10px] tracking-[0.14em] uppercase shadow-lg">
-    <span id="tooltipTitle" class="font-medium">Flora-01</span>
+    <span id="tooltipTitle" class="font-medium">Sakura Canopy</span>
     <span class="text-[#D4AF37]">·</span>
-    <span id="tooltipNote" class="opacity-75">Flora Archive</span>
+    <span id="tooltipNote" class="opacity-75">Plate 01 / 49</span>
   </div>
 
   <!-- Infinite 2D Floral Canvas -->
@@ -259,7 +259,7 @@
         <span>/</span>
         <span id="modalTotal">49</span>
         <span id="modalHeaderTitle" class="hidden sm:inline-block border-l border-neutral-800 pl-4 font-serif-title text-base text-white">
-          FLORA-01
+          SAKURA CANOPY
         </span>
       </div>
 
@@ -306,7 +306,7 @@
       <!-- Info Sidebar: Variety Name & Description Only -->
       <div class="w-full lg:w-80 bg-brand-surface/90 border border-neutral-800 rounded-xl p-5 text-xs shrink-0 backdrop-blur-lg max-h-[40vh] lg:max-h-[78vh] overflow-y-auto">
         <span id="modalCategory" class="text-[10px] uppercase tracking-[0.25em] text-neutral-400 block mb-1.5">FLORA</span>
-        <h2 id="modalTitle" class="font-serif-title text-2xl text-white font-normal leading-snug">Cherry Blossom</h2>
+        <h2 id="modalTitle" class="font-serif-title text-2xl text-white font-normal leading-snug">Sakura Canopy</h2>
         <div class="w-10 h-[1px] bg-neutral-800 my-4"></div>
         <p id="modalDescription" class="text-neutral-300 text-[12px] font-light leading-relaxed">
           Archival botanical study from the MaxMa Collection.
@@ -338,56 +338,66 @@
       return text;
     }
 
+    // Matched directly to image_07ac03.jpg (Flora-01.webp to Flora-49.webp)
     const FLORA_VARIETIES = [
-      { en: 'Someiyoshino Cherry', tc: '染井吉野櫻', descEn: 'Pale pink-white petals opening in early spring with a soft, fleeting canopy.', descTc: '初春盛開的粉白花瓣，花期短暫而雅緻，呈現輕盈的樹冠層次。' },
-      { en: 'Camellia Japonica', tc: '日本山茶', descEn: 'Glossy evergreen leaves framing layered crimson petals with quiet symmetry.', descTc: '油亮常綠葉片襯托層疊深紅花瓣，結構飽滿而具古典對稱感。' },
-      { en: 'Triumph Tulip', tc: '凱旋鬱金香', descEn: 'Cup-shaped blooms in saturated hues holding crisp architectural lines.', descTc: '杯狀花冠色彩濃烈，線條俐落，展現鮮明的幾何張力。' },
-      { en: 'Provence Lavender', tc: '普羅旺斯薰衣草', descEn: 'Slender violet spikes swaying in warm breeze with aromatic silver foliage.', descTc: '纖細紫羅蘭花穗隨微風搖曳，銀灰葉片散發沉靜草本氣息。' },
-      { en: 'Lotus Nelumbo', tc: '荷花', descEn: 'Broad waxy pads lifting luminous pink-ivory blossoms above still water.', descTc: '寬闊蠟質荷葉托起溫潤粉白花朵，於靜水上形成清雅倒影。' },
-      { en: 'Hydrangea Macrophylla', tc: '繡球花', descEn: 'Clustered florets shifting from powder blue to soft violet in diffused light.', descTc: '細碎小花簇集成球，在漫射光下由粉藍過渡至柔和紫調。' },
-      { en: 'Peony Lactiflora', tc: '芍藥', descEn: 'Lush ruffled petals unfolding into generous spheres of blush and rose.', descTc: '豐盈皺褶花瓣層層舒展，綻放胭脂與玫瑰交織的圓潤花姿。' },
-      { en: 'Japanese Maple Leaf', tc: '雞爪楓', descEn: 'Fine palmate foliage glowing in vermilion and amber along woodland edges.', descTc: '細緻掌狀葉片在林緣透出朱紅與琥珀光澤，富秋意韻律。' },
-      { en: 'Magnolia Soulangeana', tc: '紫玉蘭', descEn: 'Sculptural goblet blooms emerging on bare branches before full leaf-out.', descTc: '於展葉前先在枝頭綻放如酒杯般的雕塑感花朵，線條沉穩。' },
-      { en: 'White Calla Lily', tc: '白海芋', descEn: 'Smooth ivory spathe spiraling around a golden spadix with minimalist poise.', descTc: '光滑象牙白佛焰苞圍繞金黃肉穗花序，氣質極簡純淨。' },
-      { en: 'Blue Cornflower', tc: '矢車菊', descEn: 'Fringed cobalt petals bringing crisp meadow contrast under open skies.', descTc: '鋸齒狀鈷藍花瓣在開闊天光下顯得清澈明朗，具野趣層次。' },
-      { en: 'Golden Wattle', tc: '金合歡', descEn: 'Feathery blue-green fronds dusted with fluffy spheres of warm yellow pollen.', descTc: '羽毛狀藍綠枝葉綴滿毛茸茸金黃花球，洋溢暖陽質感。' },
-      { en: 'Wild Poppy', tc: '虞美人', descEn: 'Paper-thin scarlet petals catching backlight like translucent silk.', descTc: '薄如蟬翼的猩紅花瓣在逆光下如半透明絲綢般透亮。' },
-      { en: 'Iris Sibirica', tc: '西伯利亞鳶尾', descEn: 'Arching sword-like leaves above violet-veined falls and delicate crests.', descTc: '劍形葉片拱托紫脈垂瓣，花型修長而富東方筆意。' },
-      { en: 'Garden Rose', tc: '庭園玫瑰', descEn: 'Spiral quartered petals holding muted dusk tones and layered fragrance.', descTc: '螺旋分瓣花心蘊含暮色般的柔和色調，層次細膩豐富。' },
-      { en: 'Sunflower Helianthus', tc: '向日葵', descEn: 'Radiant golden ray florets framing a dense dark seed disc in midday sun.', descTc: '放射狀金黃舌狀花圍繞深色花盤，在正午陽光下輪廓鮮明。' },
-      { en: 'Wisteria Floribunda', tc: '紫藤', descEn: 'Cascading racemes of lilac blossoms hanging like curtains over timber trellises.', descTc: '垂墜的淡紫花穗如簾幕般懸掛於棚架之上，動感柔和。' },
-      { en: 'Anemone Coronaria', tc: '銀蓮花', descEn: 'Velvety dark centers contrasting sharply against crisp white or plum petals.', descTc: '絲絨般深色花心與純白或李紫花瓣形成鮮明對比。' },
-      { en: 'Dahlia Pinnata', tc: '大麗花', descEn: 'Geometric concentric bracts forming sculptural rosettes in late summer.', descTc: '幾何同心排列的花瓣構築出晚夏特有的雕塑感花球。' },
-      { en: 'Snowdrop Galanthus', tc: '雪花蓮', descEn: 'Nodding white bells emerging through winter frost with green-tipped inner segments.', descTc: '於冬霜中低垂的白色鈴鐺花，內瓣帶綠斑，顯得清冽堅韌。' },
-      { en: 'Plum Blossom', tc: '梅花', descEn: 'Five-petaled blossoms clinging to gnarled dark wood in crisp cold air.', descTc: '五瓣清香傲立於蒼勁深色枝幹之上，氣韻冷冽高雅。' },
-      { en: 'Eucalyptus Cinerea', tc: '銀葉尤加利', descEn: 'Rounded frosted silver-blue leaves arranged in rhythmic opposite pairs.', descTc: '圓潤帶霜的銀藍葉片成對排列，帶有規律而靜謐的節奏。' },
-      { en: 'Foxglove Digitalis', tc: '毛地黃', descEn: 'Tall spires lined with speckled tubular bells rising above woodland clearings.', descTc: '高挑花序綴滿斑點鐘形花冠，在林間空地格外修長。' },
-      { en: 'Cosmos Bipinnatus', tc: '大波斯菊', descEn: 'Feathery stems supporting translucent rose-pink discs against evening haze.', descTc: '纖細枝梗托起半透明粉紅花盤，在暮靄中顯得輕盈。' },
-      { en: 'Delphinium Elatum', tc: '飛燕草', descEn: 'Layered azure and periwinkle florets climbing vertical garden stalks.', descTc: '天藍與長春花紫小花沿直立花莖層疊盛開，色彩清透。' },
-      { en: 'Marigold Tagetes', tc: '萬壽菊', descEn: 'Dense ruffled saffron blooms radiating earthy warmth across sunlit beds.', descTc: '緊密皺褶的番紅花色花朵，在向陽花壇散發溫暖氣息。' },
-      { en: 'Phalaenopsis Orchid', tc: '蝴蝶蘭', descEn: 'Broad symmetrical petals floating along arching stems in quiet studio light.', descTc: '寬闊對稱的花瓣沿弧形花梗舒展，在柔和光線下如蝶翼。' },
-      { en: 'Rhododendron', tc: '杜鵑花', descEn: 'Trumpet-shaped clusters blanketing misty mountain slopes in spring.', descTc: '喇叭狀花簇在春日覆蓋雲霧山坡，色彩飽滿而富有生命力。' },
-      { en: 'Sweet Pea Lathyrus', tc: '香豌豆', descEn: 'Ruffled butterfly wings in pastel coral and cream climbing delicate tendrils.', descTc: '珊瑚粉與奶白交錯的蝶形花瓣攀附捲鬚，線條柔美。' },
-      { en: 'Ranunculus Asiaticus', tc: '陸蓮花', descEn: 'Paper-thin concentric petals packing tightly into luminous apricot cups.', descTc: '薄如紙的同心花瓣緊密包覆，呈現杏色杯狀光澤。' },
-      { en: 'Chrysanthemum', tc: '秋菊', descEn: 'Quilled and incurved petals celebrating autumn clarity and disciplined form.', descTc: '管狀與內捲花瓣展現秋日清朗與嚴謹的造型美學。' },
-      { en: 'Bluebell Hyacinthoides', tc: '藍鈴花', descEn: 'Arched stems nodding with violet-blue bells across shaded spring floors.', descTc: '微彎花莖垂掛藍紫鈴花，在林蔭地面鋪成一片靜謐藍海。' },
-      { en: 'Hibiscus Rosa-Sinensis', tc: '朱槿', descEn: 'Wide trumpet petals extending a slender stamen column under tropical sun.', descTc: '寬闊喇叭花冠伸出修長花蕊，在熱帶陽光下張力十足。' },
-      { en: 'Jasmine Sambac', tc: '茉莉花', descEn: 'Small star-like white blossoms releasing rich night-blooming fragrance.', descTc: '細小星形白花於夜色中綻放，散發濃郁而清雅的香氣。' },
-      { en: 'Lavender Stoechas', tc: '羽葉薰衣草', descEn: 'Deep purple cones topped with rabbit-ear bracts along dry coastal slopes.', descTc: '深紫花穗頂端帶有如兔耳般的苞片，見於乾燥海岸坡地。' },
-      { en: 'Clematis Jackmanii', tc: '鐵線蓮', descEn: 'Velvet indigo stars climbing latticework with prominent pale stamens.', descTc: '絲絨靛藍星形花朵攀附格架，淺色雄蕊點綴其間。' },
-      { en: 'Tulip Parrot', tc: '鸚鵡鬱金香', descEn: 'Feathered, twisted petals streaked with chartreuse green and carmine.', descTc: '羽狀扭曲的花瓣交織黃綠與胭脂色紋，姿態奔放。' },
-      { en: 'Osmanthus Fragrans', tc: '桂花', descEn: 'Tiny apricot clusters hidden within leathery leaves with unmistakable autumn scent.', descTc: '細小杏黃花簇隱於革質葉間，承載標誌性的秋日香氣。' },
-      { en: 'Agapanthus Africanus', tc: '百子蓮', descEn: 'Umbels of cobalt trumpets crowning tall smooth stems in summer gardens.', descTc: '鈷藍小花傘狀聚生於修長花莖頂端，夏日線條俐落。' },
-      { en: 'Echinacea Purpurea', tc: '紫錐花', descEn: 'Bristled copper cones surrounded by drooping magenta petals in late summer.', descTc: '帶刺銅色花心環繞微垂洋紅花瓣，具自然野性美感。' },
-      { en: 'Peony Tree Moutan', tc: '牡丹', descEn: 'Broad silk-like petals opening into grand, composed botanical plates.', descTc: '寬闊如絲綢般的花瓣舒展，呈現莊重而舒朗的構圖。' },
-      { en: 'Daffodil Narcissus', tc: '水仙', descEn: 'Golden trumpets framed by six-pointed pale stars heralding early thaw.', descTc: '金黃副冠襯托六角淺色花被，象徵寒冬消融後的初春。' },
-      { en: 'Salvia Nemorosa', tc: '鼠尾草', descEn: 'Velvety violet wands adding vertical rhythm beside stone garden borders.', descTc: '絲絨紫花穗為石砌花壇增添挺拔的垂直節奏。' },
-      { en: 'Camellia Sasanqua', tc: '茶梅', descEn: 'Single-layer rose-pink petals drifting softly across damp winter moss.', descTc: '單層玫瑰粉花瓣輕落於濕潤冬苔之上，畫面恬靜。' },
-      { en: 'Zinnia Elegans', tc: '百日草', descEn: 'Crisp layered discs in coral and ochre holding vivid form through heat.', descTc: '珊瑚與赭黃層疊花盤在炎夏中依然挺立，色彩明快。' },
-      { en: 'Lupinus Polyphyllus', tc: '魯冰花', descEn: 'Dense pea-like spires in indigo and cream rising along alpine roadsides.', descTc: '靛藍與奶白交錯的密集花穗沿高山路緣拔地而起。' },
-      { en: 'Orchid Cymbidium', tc: '蕙蘭', descEn: 'Linear arching leaves and olive-gold blossoms embodying quiet scholar gardens.', descTc: '修長垂葉與橄欖金花朵，體現文人庭院的含蓄氣韻。' },
-      { en: 'Poppy Iceland', tc: '冰島罌粟', descEn: 'Crumpled pastel petals in buttercream and apricot glowing on slender stems.', descTc: '奶油黃與杏粉皺褶花瓣在纖細花莖上透出柔和微光。' },
-      { en: 'Rosehip Rosa Canina', tc: '狗薔薇果', descEn: 'Glossy scarlet hips lingering on thorny branches into crisp late autumn.', descTc: '亮澤猩紅果實於深秋枝頭留存，為畫面添上收束之筆。' }
+      // Row 1: Flora-01 ~ Flora-10
+      { en: 'Sakura Canopy', tc: '櫻花枝冠', descEn: 'Dense pale-pink cherry blossoms filling the spring frame with soft branch geometry.', descTc: '繁密粉白櫻花鋪滿畫面，枝條層次輕盈，呈現典型春日花海。' },
+      { en: 'Purple Dahlia', tc: '紫紅大麗花', descEn: 'Radial magenta petals layered tightly into a vivid geometric blossom.', descTc: '洋紅至紫紅花瓣呈放射狀緊密疊合，輪廓鮮明飽滿。' },
+      { en: 'Salmon Garden Rose', tc: '鮭粉庭園玫瑰', descEn: 'Soft apricot-pink blooms nestled among dark foliage in dappled garden light.', descTc: '鮭粉與杏色玫瑰掩映於深綠葉叢間，帶自然庭園光影。' },
+      { en: 'Crimson Pompon Cluster', tc: '深紅球狀花簇', descEn: 'Compact ruby-red flower heads grouped in a crisp close-up study.', descTc: '深紅與酒紅小花球緊密聚生，色彩濃郁而具焦點感。' },
+      { en: 'Canola Hillside', tc: '油菜花山坡', descEn: 'Golden rapeseed fields sweeping across terraced slopes beneath misty ridges.', descTc: '金黃油菜花田沿山坡鋪展，遠方襯托層疊山巒與薄霧。' },
+      { en: 'Flame Poppy Meadow', tc: '火紅虞美人花叢', descEn: 'Bright scarlet and orange blooms woven with lush green stems.', descTc: '鮮紅與橙紅花朵交錯於翠綠枝葉之間，對比明快。' },
+      { en: 'Curved Floral Border', tc: '弧形花壇帶', descEn: 'Winding stone-edged garden beds tracing an S-curve across open turf.', descTc: '石邊花壇沿草地勾勒出柔和弧線，展現策展構圖節奏。' },
+      { en: 'Red Tulip Bed', tc: '紅鬱金香花壇', descEn: 'Upright crimson tulips standing in bright daylight along a planted border.', descTc: '挺拔猩紅鬱金香在日光下成片盛開，線條俐落。' },
+      { en: 'Waterside Blossom Branch', tc: '水畔花枝', descEn: 'Pink flowering twigs arching over calm river water and distant boats.', descTc: '粉紅花枝探向平靜水面，背景可見遠岸與船影。' },
+      { en: 'Violet Dahlia Pair', tc: '雙株紫大麗花', descEn: 'Two richly textured violet blossoms rising above deep green leaves.', descTc: '兩朵質感飽滿的紫花並立於深綠葉片之上，焦點集中。' },
+
+      // Row 2: Flora-11 ~ Flora-20
+      { en: 'Pink Tulip Strip', tc: '粉紅鬱金香花帶', descEn: 'A long horizontal ribbon of blush-pink tulips across a sunlit park.', descTc: '公園中延伸的粉紅鬱金香花帶，色塊平穩而開闊。' },
+      { en: 'Magenta Meadow Spikes', tc: '洋紅野花穗', descEn: 'Slender magenta blooms standing out against shaded woodland greenery.', descTc: '纖細洋紅花穗在林蔭綠意襯托下格外跳脫。' },
+      { en: 'Vertical Crimson Spike', tc: '直立深紅花序', descEn: 'A tall upright cluster of ruby blossoms framed against dark shadows.', descTc: '垂直向上的深紅花序在暗色背景中顯得挺拔醒目。' },
+      { en: 'Pond Waterlily', tc: '池塘睡蓮', descEn: 'A delicate pink-rimmed lily floating amid broad circular pads.', descTc: '粉邊睡蓮浮於圓潤荷葉之間，水面靜謐清透。' },
+      { en: 'Spotted Moth Orchid', tc: '斑點蝴蝶蘭', descEn: 'White and magenta-flecked petals captured in crisp studio-like detail.', descTc: '白底帶紫紅斑紋的蝴蝶蘭花瓣，細節清晰雅緻。' },
+      { en: 'Amethyst Bloom Cluster', tc: '紫羅蘭花叢', descEn: 'Layered purple-magenta blossoms catching bright natural sunlight.', descTc: '層疊紫紅花叢在明亮日光下透出豐富色階。' },
+      { en: 'Blush Peony Close-Up', tc: '粉嫩芍藥特寫', descEn: 'Soft ruffled pale-pink petals opening into a luminous centerpiece.', descTc: '柔和皺褶的淺粉芍藥花瓣舒展，光澤細膩溫潤。' },
+      { en: 'Skyward Scarlet Bloom', tc: '仰望猩紅花朵', descEn: 'A vivid red flower lifted against azure sky and distant dunes.', descTc: '鮮紅花朵在蔚藍天幕與遠方沙丘襯托下格外搶眼。' },
+      { en: 'Carmine Cup Blossom', tc: '胭脂杯狀花', descEn: 'Deep rose-carmine petals forming a clean cup against soft greenery.', descTc: '胭脂紅花瓣收攏成杯狀，與柔和綠意形成對比。' },
+      { en: 'Coral Garden Rose', tc: '珊瑚粉玫瑰叢', descEn: 'Clustered coral-pink roses blooming densely in warm afternoon light.', descTc: '珊瑚粉玫瑰在午後暖光下成簇綻放，層次飽滿。' },
+
+      // Row 3: Flora-21 ~ Flora-30
+      { en: 'Mixed Park Border', tc: '公園混植花境', descEn: 'Multi-hued perennials and shrubs blending naturally along a garden path.', descTc: '多色宿根花卉與灌木沿園徑自然交織，富野趣。' },
+      { en: 'Cream Tulip Grove', tc: '奶白鬱金香花海', descEn: 'Rows of pale cream tulips glowing softly in morning light.', descTc: '成行奶白鬱金香在晨光下泛起柔和象牙光澤。' },
+      { en: 'Rose Carpet Bed', tc: '玫瑰花毯', descEn: 'Dense coral-rose blooms carpeting a sloped garden bed.', descTc: '濃密珊瑚玫瑰鋪滿斜坡花壇，色彩熱烈一致。' },
+      { en: 'Dewy Heritage Rose', tc: '露珠古典玫瑰', descEn: 'Spiral silver-pink petals holding delicate morning moisture.', descTc: '銀粉螺旋花瓣掛著細微露珠，質感靜謐細緻。' },
+      { en: 'Crimson Tulip Mound', tc: '緋紅鬱金香花叢', descEn: 'Compact mounds of vivid red tulips framed by dark foliage.', descTc: '緋紅鬱金香聚集成團，四周以深綠葉片收邊。' },
+      { en: 'Tall Pink Tulips', tc: '高挑粉紅鬱金香', descEn: 'Long-stemmed pink tulips rising cleanly above park greenery.', descTc: '修長花莖托起粉紅鬱金香，垂直線條明朗。' },
+      { en: 'Lilac Tulip Patch', tc: '淡紫鬱金香花叢', descEn: 'Soft lavender-pink tulips grouped with distant colorful rows behind.', descTc: '淡紫粉鬱金香與後方色帶層疊，景深分明。' },
+      { en: 'Double Orchid Tulips', tc: '重瓣紫粉鬱金香', descEn: 'Lush double-layered violet-rose tulips filling the frame evenly.', descTc: '重瓣紫粉鬱金香花型豐厚，均勻填滿畫面。' },
+      { en: 'Scarlet Tulip Field', tc: '猩紅鬱金香田', descEn: 'A saturated carpet of red tulips stretching across the garden.', descTc: '飽和猩紅鬱金香連綿成片，視覺衝擊力強。' },
+      { en: 'Colorblock Tulip Parterre', tc: '拼色鬱金香花壇', descEn: 'Pink, yellow, magenta, and orange tulips arranged in geometric blocks.', descTc: '粉紅、鵝黃、洋紅與橙色鬱金香呈色塊拼貼，極具辨識度。' },
+
+      // Row 4: Flora-31 ~ Flora-40
+      { en: 'Ribbon Tulip Beds', tc: '彩帶鬱金香花圃', descEn: 'Curving bands of red, gold, and cream tulips across spring lawns.', descTc: '紅、金、奶白鬱金香如彩帶般在草地上蜿蜒。' },
+      { en: 'Chevron Floral Stripes', tc: '斜紋花帶', descEn: 'Bold crimson, gold, and yellow bands sweeping diagonally in perspective.', descTc: '深紅、金黃與鵝黃花帶以透視斜紋向遠方延伸。' },
+      { en: 'Sunlit Tulip Rows', tc: '日光鬱金香行列', descEn: 'Warm red-and-gold tulips catching crisp side light along park beds.', descTc: '紅金交錯的鬱金香在側光下顯得立體通透。' },
+      { en: 'Sweeping Tulip Meadow', tc: '綿延鬱金香花田', descEn: 'Vast rows of coral and crimson tulips receding toward trees.', descTc: '珊瑚紅與深紅鬱金香向樹林方向整齊退暈。' },
+      { en: 'Horizon Tulip Line', tc: '地平線花帶', descEn: 'A narrow panoramic strip of red blooms framed beneath trees.', descTc: '樹影下的一抹窄幅紅花帶，構圖簡潔克制。' },
+      { en: 'Wildflower Scatter', tc: '野花散景', descEn: 'Loose clusters of red, pink, and yellow blooms across a meadow.', descTc: '草地上疏落分佈的紅、粉與黃色野花，自然隨性。' },
+      { en: 'Backlit Sakura Cluster', tc: '逆光櫻花簇', descEn: 'Translucent pink cherry blossoms glowing against deep blue sky.', descTc: '半透明粉櫻在深藍天幕下透出柔和背光。' },
+      { en: 'Ivory Blossom Mound', tc: '象牙白花球', descEn: 'Crisp white petals gathered beside dark soil in a quiet study.', descTc: '純白花朵緊靠深色泥土，呈現明暗對比。' },
+      { en: 'White Star Waterlily', tc: '白星睡蓮', descEn: 'Sharp white petals radiating around a golden center on dark water.', descTc: '星芒狀白瓣圍繞金黃花心，浮於深色水面。' },
+      { en: 'Lotus Bud on Pond', tc: '池上荷苞', descEn: 'A delicate rose-pink lotus bud emerging among green pads.', descTc: '粉紅荷苞自翠綠荷葉間探出，姿態含蓄。' },
+
+      // Row 5: Flora-41 ~ Flora-49
+      { en: 'Clustered Cream Buds', tc: '奶白花苞簇', descEn: 'Tightly packed ivory buds forming an organic sculptural mass.', descTc: '緊密聚攏的象牙白花苞，形成有機雕塑感。' },
+      { en: 'Rooftop Sakura View', tc: '屋頂與櫻花景', descEn: 'Vibrant pink blossoms framing tiled roofs and clear sky.', descTc: '鮮明粉櫻映襯屋瓦與晴空，帶生活氣息。' },
+      { en: 'Pink Bud & Valley', tc: '花苞與山谷', descEn: 'A close-up pink flower bud overlooking distant green ridges.', descTc: '近景粉紅花苞與遠方翠綠山谷形成前後呼應。' },
+      { en: 'Four-Petal White Bloom', tc: '四瓣白花', descEn: 'Delicate white four-petaled blossoms resting against deep leaves.', descTc: '四瓣白花清麗綻放，襯以深綠葉底。' },
+      { en: 'Hanging Pink Blossoms', tc: '垂掛粉花枝', descEn: 'Clustered pink blooms dangling gracefully beneath sunlit branches.', descTc: '粉紅花串在向陽枝葉下自然垂落。' },
+      { en: 'Meadow Sun Blooms', tc: '草地向陽花', descEn: 'Golden and vermilion blossoms scattered through tall summer grass.', descTc: '金黃與朱紅花朵點綴於高草之間，生機盎然。' },
+      { en: 'Cobalt Hydrangea', tc: '鈷藍繡球花', descEn: 'Deep sapphire-blue florets packed into a rich spherical head.', descTc: '深邃鈷藍小花緊密組成圓球，色調沉穩冷冽。' },
+      { en: 'Archway Sakura', tc: '櫻花拱廊', descEn: 'Soft pink cherry branches arching over a quiet garden passage.', descTc: '粉櫻枝條交織成拱，畫面溫柔浪漫。' },
+      { en: 'Hazy Spring Petals', tc: '朦朧春櫻', descEn: 'Airy blush petals catching soft daylight with painterly grain.', descTc: '輕盈粉瓣在柔光下帶出如畫般的朦朧質感。' }
     ];
 
     // Flora-01.webp to Flora-49.webp (49 unique plates, staggered editorial collage)
@@ -395,7 +405,7 @@
     const FLORA_COUNT = 49;
     const FLORA_WORKS = Array.from({ length: FLORA_COUNT }, (_, idx) => {
       const num = String(idx + 1).padStart(2, "0");
-      const v = FLORA_VARIETIES[idx % FLORA_VARIETIES.length];
+      const v = FLORA_VARIETIES[idx] || FLORA_VARIETIES[0];
       return {
         code: `Flora-${num}`,
         varietyEn: v.en,
@@ -473,8 +483,8 @@
 
     function updateGridMetrics() {
       const isMobile = window.innerWidth < 640;
-      colSpacing = isMobile ? 345 : 450;
-      rowSpacing = isMobile ? 360 : 460;
+      colSpacing = isMobile ? 224 : 450;
+      rowSpacing = isMobile ? 232 : 460;
       worldW = GRID_COLS * colSpacing;
       worldH = GRID_ROWS * rowSpacing;
     }
@@ -498,7 +508,7 @@
       tileElements.length = 0;
 
       const isMobile = window.innerWidth < 640;
-      const scale = isMobile ? 0.78 : 1;
+      const scale = isMobile ? 0.76 : 1;
 
       for (let i = 0; i < FLORA_COUNT; i++) {
         const col = i % GRID_COLS;
@@ -510,10 +520,12 @@
         const cardW = Math.round(preset.w * scale);
         const cardH = Math.round(preset.h * scale);
 
-        const staggerX = (row % 2 === 0 ? -1 : 1) * (colSpacing - cardW) * 0.14;
-        const staggerY = (col % 2 === 0 ? -1 : 1) * (rowSpacing - cardH) * 0.15;
-        const microShiftX = Math.sin(i * 3.1) * ((colSpacing - cardW) * 0.12);
-        const microShiftY = Math.cos(i * 2.4) * ((rowSpacing - cardH) * 0.12);
+        const staggerFactor = isMobile ? 0.06 : 0.14;
+        const microFactor = isMobile ? 0.05 : 0.12;
+        const staggerX = (row % 2 === 0 ? -1 : 1) * (colSpacing - cardW) * staggerFactor;
+        const staggerY = (col % 2 === 0 ? -1 : 1) * (rowSpacing - cardH) * staggerFactor;
+        const microShiftX = Math.sin(i * 3.1) * ((colSpacing - cardW) * microFactor);
+        const microShiftY = Math.cos(i * 2.4) * ((rowSpacing - cardH) * microFactor);
 
         const baseX = col * colSpacing + (colSpacing - cardW) / 2 + staggerX + microShiftX;
         const baseY = row * rowSpacing + (rowSpacing - cardH) / 2 + staggerY + microShiftY;
