@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Max Ma Collection — Editorial Photography Showcase</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#0d0d0d',
+              surface: '#141414',
+              card: '#111111',
+              border: '#222222',
+              muted: '#888888',
+              gold: '#FFFFFF'
+            }
+          },
+          fontFamily: {
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            sans: ['Montserrat', 'Helvetica', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Cormorant Garamond & Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- OpenCC-js for Traditional/Simplified Chinese Conversion -->
+  <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/umd/full.js"></script>
+
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <style>
+    html { overflow-y: scroll; scrollbar-gutter: stable; }
+    body {
+      background-color: #0d0d0d;
+      color: #e6e6e6;
+      font-family: 'Montserrat', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .light body { background-color: #ffffff; color: #1a1a1a; }
+    .font-serif-title { font-family: 'Cormorant Garamond', serif; }
+
+    #top-progress-bar {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%; z-index: 60;
+      background: linear-gradient(90deg, #888888, #D4AF37, #ffffff);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      pointer-events: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d0d0d; }
+    .light ::-webkit-scrollbar-track { background: #ffffff; }
+    ::-webkit-scrollbar-thumb { background: #333333; border-radius: 3px; }
+    .light ::-webkit-scrollbar-thumb { background: #cccccc; }
+
+    .glass-nav {
+      background: rgba(13, 13, 13, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: background 0.3s ease, border-color 0.3s ease, opacity 0.2s ease;
+    }
+    .light .glass-nav { background: rgba(255, 255, 255, 0.88); }
+
+    body.mobile-menu-open #gallery-mode-toggle,
+    body.flora-lightbox-fullscreen #gallery-mode-toggle { display: none !important; }
+
+    body.flora-lightbox-fullscreen header.glass-nav {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    #flora-frame-wrap.is-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      z-index: 70 !important;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .true-masonry { display: flex; align-items: flex-start; gap: 1.5rem; }
+    .masonry-col { flex: 1 1 0%; min-width: 0; display: flex; flex-direction: column; }
+
+    .fade-in { animation: fadeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes pulse-slow {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.75; }
+    }
+    .skeleton-loader { animation: pulse-slow 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="selection:bg-white selection:text-black min-h-screen flex flex-col justify-between"
+      x-data="galleryApp()"
+      x-init="initApp()"
+      @keydown.escape.window="closeLightbox()"
+      @keydown.left.window="if(lightboxOpen) prevPhoto()"
+      @keydown.right.window="if(lightboxOpen) nextPhoto()">
+
+  <div id="top-progress-bar" :style="`width: ${loadProgress}%; opacity: ${galleryReady ? 0 : 1};`"></div>
+
+  <header class="fixed top-0 left-0 w-full z-50 glass-nav border-b border-neutral-900 [.light_&]:border-neutral-200 flex justify-between items-center px-6 md:px-12 py-6 transition-all duration-300">
+    <div class="flex items-center space-x-3 w-1/2 md:w-1/4">
+      <a href="index.html" class="inline-flex items-center space-x-3 group">
+        <span class="text-xs uppercase tracking-[0.3em] font-medium text-white [.light_&]:text-neutral-900 group-hover:opacity-80 transition-opacity">MaxMa Collection</span>
+        <span class="text-[10px] text-neutral-400 [.light_&]:text-neutral-500 border border-neutral-700 [.light_&]:border-neutral-300 group-hover:border-neutral-400 px-2 py-0.5 rounded-full hidden sm:inline-block transition-colors">EDITION 2026</span>
+      </a>
+    </div>
+
+    <nav class="hidden md:flex justify-center space-x-8 text-xs tracking-[0.2em] uppercase text-neutral-300 [.light_&]:text-neutral-700 w-2/4 text-center">
+      <a href="index.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-home">Home</a>
+      <a href="gallery.html" class="text-white [.light_&]:text-black font-medium transition-colors" data-i18n="nav-gallery">Gallery</a>
+      <a href="photobooks.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-perspectives">Photobooks</a>
+      <a href="exhibition.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-exhibition">Virtual Space</a>
+    </nav>
+
+    <div class="flex justify-end items-center space-x-4 w-1/2 md:w-1/4">
+      <div class="hidden md:flex items-center space-x-2 text-[10px] uppercase tracking-[0.15em] text-neutral-300 [.light_&]:text-neutral-700">
+        <button id="lang-en" type="button" onclick="setLanguage('en')" class="text-white [.light_&]:text-black font-medium transition-colors">EN</button>
+        <span class="text-neutral-600">/</span>
+        <button id="lang-tc" type="button" onclick="setLanguage('tc')" class="hover:text-white [.light_&]:hover:text-black transition-colors">繁</button>
+        <span class="text-neutral-600">/</span>
+        <button id="lang-sc" type="button" onclick="setLanguage('sc')" class="hover:text-white [.light_&]:hover:text-black transition-colors">简</button>
+      </div>
+
+      <button id="theme-toggle" type="button" onclick="toggleTheme()" class="hidden md:flex items-center justify-center w-8 h-8 rounded-full border border-neutral-700 [.light_&]:border-neutral-300 hover:border-white [.light_&]:hover:text-black text-neutral-300 [.light_&]:text-neutral-700 hover:text-white transition-all duration-300" aria-label="Toggle Theme">
+        <i data-lucide="sun" id="sun-icon" class="w-3.5 h-3.5 hidden"></i>
+        <i data-lucide="moon" id="moon-icon" class="w-3.5 h-3.5 block"></i>
+      </button>
+
+      <button id="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" class="md:hidden flex items-center justify-center w-8 h-8 text-neutral-300 [.light_&]:text-neutral-700 hover:text-white [.light_&]:hover:text-black transition-colors" aria-label="Open Menu">
+        <i data-lucide="menu" id="menu-icon" class="w-5 h-5 block"></i>
+        <i data-lucide="x" id="close-icon" class="w-5 h-5 hidden"></i>
+      </button>
+    </div>
+  </header>
+
+  <div id="mobile-menu" class="fixed inset-0 bg-[#0d0d0d] [.light_&]:bg-[#ffffff] z-40 flex flex-col justify-center items-center space-y-8 text-sm uppercase tracking-[0.3em] text-neutral-300 [.light_&]:text-neutral-700 opacity-0 pointer-events-none transition-all duration-300 md:hidden">
+    <a href="index.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-home">Home</a>
+    <a href="gallery.html" onclick="toggleMobileMenu()" class="text-white [.light_&]:text-black font-medium transition-colors" data-i18n="nav-gallery">Gallery</a>
+    <a href="photobooks.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-perspectives">Photobooks</a>
+    <a href="exhibition.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-exhibition">Virtual Space</a>
+    <div class="w-12 h-[1px] bg-neutral-800 [.light_&]:bg-neutral-300 my-2"></div>
+    <div class="flex items-center space-x-3 text-xs tracking-[0.2em]">
+      <button id="mob-lang-en" type="button" onclick="setLanguage('en'); toggleMobileMenu();" class="text-white [.light_&]:text-black font-medium transition-colors">EN</button>
+      <span>/</span>
+      <button id="mob-lang-tc" type="button" onclick="setLanguage('tc'); toggleMobileMenu();" class="hover:text-white [.light_&]:hover:text-black transition-colors">繁</button>
+      <span>/</span>
+      <button id="mob-lang-sc" type="button" onclick="setLanguage('sc'); toggleMobileMenu();" class="hover:text-white [.light_&]:hover:text-black transition-colors">简</button>
+    </div>
+    <button type="button" onclick="toggleTheme();" class="flex items-center space-x-2 text-xs tracking-[0.2em] text-neutral-400 hover:text-white [.light_&]:hover:text-black transition-colors pt-2">
+      <span id="mob-theme-dark" class="flex items-center space-x-2"><i data-lucide="moon" class="w-4 h-4"></i><span class="text-[10px] uppercase" data-i18n="theme-dark">DARK MODE</span></span>
+      <span id="mob-theme-light" class="flex items-center space-x-2 hidden"><i data-lucide="sun" class="w-4 h-4"></i><span class="text-[10px] uppercase" data-i18n="theme-light">LIGHT MODE</span></span>
+    </button>
+  </div>
+
+  <div id="gallery-mode-toggle" class="fixed top-[88px] md:top-[96px] left-0 w-full z-50 flex justify-center pointer-events-none px-4">
+    <div role="tablist" aria-label="Gallery Edition Switcher"
+         class="pointer-events-auto inline-flex items-center p-1 rounded-full bg-neutral-900/95 [.light_&]:bg-white/95 backdrop-blur-xl border border-neutral-700/80 [.light_&]:border-neutral-300 shadow-lg">
+      <button type="button" role="tab" :aria-selected="viewMode === 'standard'" @click="viewMode = 'standard'"
+              :class="viewMode === 'standard' ? 'bg-white [.light_&]:bg-neutral-900 text-black [.light_&]:text-white shadow-sm' : 'text-neutral-400 [.light_&]:text-neutral-600 hover:text-white [.light_&]:hover:text-black'"
+              class="px-5 py-2 rounded-full text-[11px] font-normal uppercase tracking-[0.22em] transition-all duration-300 flex items-center gap-2">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>STANDARD</span>
+      </button>
+      <button type="button" role="tab" :aria-selected="viewMode === 'flora'" @click="viewMode = 'flora'"
+              :class="viewMode === 'flora' ? 'bg-white [.light_&]:bg-neutral-900 text-black [.light_&]:text-white shadow-sm' : 'text-neutral-400 [.light_&]:text-neutral-600 hover:text-white [.light_&]:hover:text-black'"
+              class="px-5 py-2 rounded-full text-[11px] font-normal uppercase tracking-[0.22em] transition-all duration-300 flex items-center gap-2">
+        <i data-lucide="flower-2" class="w-3.5 h-3.5"></i><span>FLORA</span>
+      </button>
+    </div>
+  </div>
+
+  <main id="gallery" class="relative z-30 mx-auto w-full flex-grow transition-opacity duration-500"
+        :class="[galleryReady ? 'opacity-100' : 'opacity-70', viewMode === 'flora' ? 'max-w-none p-0 overflow-hidden' : 'max-w-[1700px] px-6 md:px-12 pt-[156px] md:pt-[164px] pb-20']">
+
+    <div x-show="viewMode === 'standard'" x-cloak>
+      <div class="true-masonry mb-12">
+        <template x-for="(colPhotos, colIdx) in masonryColumns" :key="activeCategory + '-' + effectiveCols + '-' + colIdx">
+          <div class="masonry-col">
+            <template x-for="photo in colPhotos" :key="photo.id">
+              <div @click="openLightbox(photo)" class="card-item group relative cursor-pointer mb-6" x-data="{ loaded: false }">
+                <div class="overflow-hidden rounded-lg bg-neutral-900/80 [.light_&]:bg-neutral-200 relative shadow-md" :class="loaded ? '' : 'min-h-[250px]'">
+                  <div x-show="!loaded" class="absolute inset-0 flex flex-col items-center justify-center bg-neutral-900/90 [.light_&]:bg-neutral-200 skeleton-loader z-10">
+                    <div class="w-6 h-6 border-2 border-neutral-700 border-t-white rounded-full animate-spin mb-2"></div>
+                    <span class="text-[9px] uppercase tracking-[0.2em] text-neutral-500" data-i18n="loading-text">LOADING...</span>
+                  </div>
+                  <img :src="photo.url" :alt="getPhotoTitle(photo, currentLang)" loading="lazy" decoding="async"
+                       x-init="if ($el.complete) { $el.decode().catch(() => {}).finally(() => { loaded = true; }); }"
+                       @load="const img = $el; if (img.decode) { img.decode().catch(() => {}).finally(() => { loaded = true; }); } else { loaded = true; }"
+                       class="w-full h-auto block object-cover brightness-90 contrast-115 transition-all duration-700 ease-out group-hover:brightness-105 group-hover:scale-105"
+                       :class="loaded ? 'fade-in' : 'opacity-0'">
+                  <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
+                    <div class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white">
+                      <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                    </div>
+                  </div>
+                  <div class="absolute bottom-4 left-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-start gap-1.5 z-20">
+                    <span class="text-[9px] uppercase tracking-[0.25em] bg-black/70 backdrop-blur-md border border-white/10 text-neutral-300 px-3 py-1 rounded-full"
+                          x-text="photo.vol[currentLang] || photo.vol.en"></span>
+                    <span class="text-[9px] uppercase tracking-[0.2em] bg-black/70 backdrop-blur-md border border-white/10 text-neutral-300 px-3 py-1 rounded-full flex items-center gap-1.5">
+                      <i data-lucide="map-pin" class="w-3 h-3 text-brand-gold"></i>
+                      <span x-text="getPhotoLocation(photo, currentLang)"></span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+      <div x-show="filteredPhotos.length === 0" class="py-24 text-center text-neutral-500 text-xs uppercase tracking-[0.3em]" data-i18n="empty-gallery">
+        NO PHOTOGRAPHS FOUND IN THIS CATEGORY.
+      </div>
+    </div>
+
+    <div id="flora-frame-wrap" x-show="viewMode === 'flora'" x-cloak
+         class="fixed inset-0 w-full h-[100dvh] z-30 overflow-hidden bg-[#0d0d0d] [.light_&]:bg-white transition-colors duration-300">
+      <iframe id="flora-iframe"
+              src="flora.html"
+              title="MaxMa Collection — Flora Edition"
+              @load="onFloraIframeLoad($el)"
+              class="w-full h-full border-0 block bg-[#0d0d0d] [.light_&]:bg-white"></iframe>
+    </div>
+  </main>
+
+  <div x-show="viewMode === 'standard'" x-cloak
+       class="fixed bottom-6 md:bottom-3 left-0 w-full z-40 flex justify-center px-3 sm:px-4 pointer-events-none"
+       style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="pointer-events-auto inline-flex items-center gap-2 md:gap-3 bg-neutral-900/90 [.light_&]:bg-white/90 backdrop-blur-xl border border-neutral-800 [.light_&]:border-neutral-200 p-2 md:p-2 rounded-full shadow-2xl overflow-x-auto max-w-full no-scrollbar">
+      <div class="flex items-center space-x-1.5 md:space-x-1 shrink-0">
+        <template x-for="category in categories" :key="category.id">
+          <button type="button" @click="activeCategory = category.id"
+                  :class="activeCategory === category.id ? 'bg-white [.light_&]:bg-neutral-900 text-black [.light_&]:text-white font-medium shadow-sm' : 'text-neutral-400 [.light_&]:text-neutral-600 hover:text-white [.light_&]:hover:text-black'"
+                  class="px-3.5 py-2 md:px-3 md:py-1 text-[11px] md:text-[10px] uppercase tracking-[0.15em] rounded-full transition-all duration-300 whitespace-nowrap">
+            <span x-text="category.label[currentLang] || category.label.en"></span>
+          </button>
+        </template>
+      </div>
+      <div class="hidden md:flex items-center">
+        <div class="w-[1px] h-5 bg-neutral-800 [.light_&]:bg-neutral-250 shrink-0 mx-2"></div>
+        <div class="flex items-center space-x-2 shrink-0 px-1">
+          <button type="button" @click="gridCols = 2" :class="gridCols === 2 ? 'text-white [.light_&]:text-black' : 'text-neutral-500 hover:text-neutral-300'" title="2 Columns Grid" class="p-1 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="7" height="18" rx="1"/><rect x="13" y="3" width="7" height="18" rx="1"/></svg>
+          </button>
+          <button type="button" @click="gridCols = 3" :class="gridCols === 3 ? 'text-white [.light_&]:text-black' : 'text-neutral-500 hover:text-neutral-300'" title="3 Columns Grid" class="p-1 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+          </button>
+          <button type="button" @click="gridCols = 4" :class="gridCols === 4 ? 'text-white [.light_&]:text-black' : 'text-neutral-500 hover:text-neutral-300'" title="4 Columns Grid" class="p-1 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="9.5" y="3" width="5" height="5" rx="0.5"/><rect x="16" y="3" width="5" height="5" rx="0.5"/><rect x="3" y="9.5" width="5" height="5" rx="0.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.5"/><rect x="16" y="9.5" width="5" height="5" rx="0.5"/><rect x="3" y="16" width="5" height="5" rx="0.5"/><rect x="9.5" y="16" width="5" height="5" rx="0.5"/><rect x="16" y="16" width="5" height="5" rx="0.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div x-show="lightboxOpen"
+       x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 bg-[#070707]/95 flex flex-col justify-between p-4 sm:p-6 md:p-10 backdrop-blur-2xl overflow-y-auto" x-cloak>
+    <div class="flex items-center justify-between w-full max-w-[1700px] mx-auto z-20 pb-4 border-b border-neutral-900 shrink-0">
+      <div class="flex items-center space-x-4 text-xs tracking-[0.25em] text-neutral-500 uppercase">
+        <span class="text-white font-medium" x-text="currentPhotoIndex + 1"></span>
+        <span>/</span>
+        <span x-text="filteredPhotos.length"></span>
+        <span class="hidden sm:inline-block border-l border-neutral-800 pl-4 font-serif-title text-base text-white" x-text="getPhotoTitle(currentPhoto, currentLang)"></span>
+      </div>
+      <button type="button" @click="closeLightbox()" class="p-2.5 rounded-full bg-brand-surface border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 transition-all">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="flex-grow flex flex-col lg:flex-row items-center justify-center w-full max-w-[1700px] mx-auto my-auto gap-6 relative py-4">
+      <div class="relative flex-grow w-full h-[50vh] lg:h-[78vh] flex items-center justify-center px-10 sm:px-14">
+        <button type="button" @click.stop="prevPhoto()" class="absolute left-0 sm:left-2 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/80 text-neutral-200 hover:text-white hover:bg-black border border-neutral-800 transition-colors shadow-lg">
+          <i data-lucide="chevron-left" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+        <template x-if="currentPhoto">
+          <img :src="currentPhoto.url" :alt="currentPhoto.title" class="max-h-full w-auto max-w-full object-contain rounded-lg shadow-2xl border border-neutral-800/50">
+        </template>
+        <button type="button" @click.stop="nextPhoto()" class="absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/80 text-neutral-200 hover:text-white hover:bg-black border border-neutral-800 transition-colors shadow-lg">
+          <i data-lucide="chevron-right" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+      </div>
+
+      <template x-if="currentPhoto">
+        <div class="w-full lg:w-80 bg-brand-surface/90 border border-neutral-800 rounded-xl p-5 text-xs space-y-5 shrink-0 backdrop-blur-lg max-h-[40vh] lg:max-h-[78vh] overflow-y-auto">
+          <div class="border-b border-neutral-800 pb-4">
+            <span class="text-[10px] uppercase tracking-[0.25em] text-neutral-400 block mb-1" x-text="currentPhoto.vol[currentLang] || currentPhoto.vol.en"></span>
+            <h2 class="font-serif-title text-2xl text-white font-normal" x-text="getPhotoTitle(currentPhoto, currentLang)"></h2>
+            <p class="text-neutral-400 text-[11px] mt-2 font-light leading-relaxed" x-text="getPhotoDescription(currentPhoto, currentLang)"></p>
+          </div>
+          <div class="space-y-3 pt-1">
+            <div class="text-[9px] uppercase tracking-[0.25em] text-neutral-500 font-normal" data-i18n="location-coords-label">LOCATION & COORDINATES</div>
+            <div>
+              <span class="text-white font-medium block text-sm tracking-[0.12em] mb-2.5" x-text="getPhotoLocation(currentPhoto, currentLang)"></span>
+              <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(currentPhoto.location + ' ' + currentPhoto.coords)"
+                 target="_blank"
+                 class="inline-flex items-center gap-1.5 text-brand-gold hover:underline text-xs font-mono tracking-wider bg-neutral-900/80 border border-neutral-800 px-3 py-2 rounded-lg w-full justify-between transition-colors hover:border-brand-gold/50">
+                <span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span x-text="currentPhoto.coords"></span></span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5 text-neutral-500"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div class="w-full text-center pt-2 border-t border-neutral-900 text-[10px] uppercase tracking-[0.3em] text-neutral-500 shrink-0" data-i18n="lightbox-hint">
+      USE ARROW KEYS OR BUTTONS TO NAVIGATE • ESC TO CLOSE
+    </div>
+  </div>
+
+  <footer id="contact" x-show="viewMode === 'standard'" class="relative z-30 bg-black [.light_&]:bg-[#eaeaea] py-12 px-6 md:px-12 border-t border-neutral-900 [.light_&]:border-neutral-300 flex flex-col md:flex-row justify-between items-center text-neutral-500 transition-colors duration-300">
+    <div class="mb-4 md:mb-0 tracking-widest text-center md:text-left text-[10px]" data-i18n="footer-rights">
+      © 2026 MAX MA PHOTO COLLECTION. ALL RIGHTS RESERVED.
+    </div>
+    <div class="flex space-x-6 uppercase tracking-widest text-[10px]">
+      <a href="javascript:void(0);" class="hover:text-white [.light_&]:hover:text-black transition-colors">linkedin</a>
+    </div>
+  </footer>
+  <script>
+    let currentLang = 'en';
+
+    function convertTextLang(text, lang) {
+      if (!text || lang === 'en' || lang === 'tc') return text || '';
+      if (lang === 'sc' && window.OpenCC) {
+        try { return OpenCC.Converter({ from: 'hk', to: 'cn' })(text); } catch (e) { return text; }
+      }
+      return text;
+    }
+
+    const photoTitleTcMap = {'Moonlit Glacier Ridge': '月色冰川山脊', 'Solitary Gentoo on Ice': '冰原上的孤獨巴布亞企鵝', 'Curtain of White Water': '白水簾幕', 'Emerald Horseshoe Plunge': '翡翠馬蹄飛瀑', 'Penguin Colony by the Icebergs': '冰山旁的企鵝群', 'Blue Ice Horizon': '湛藍冰川地平線', 'Autumn Terraces of Turquoise': '秋色碧水鈣華階地', 'Sylvan Torrent in Gold': '金秋林間急流', 'Mirror of the Salt Flats': '鹽沼鏡面倒影', 'Veil Over the Basalt Cliff': '玄武岩峭壁水紗', 'Emerald Meadow Falls': '翠綠草坡飛瀑', 'Glacial Valley Panorama': '冰川谷地全景', 'Drift Ice Passage': '浮冰水道', 'Caravan in the Rose Desert': '玫瑰沙漠行旅隊伍', 'Sanctuary Through the Siq': '穿過峽谷的聖殿', 'Column of the Ancient Empire': '古帝國石柱', 'Bronze Rider in the Mist': '薄霧中的青銅騎士', 'Portal to Huayna Picchu': '通往瓦伊納比丘的石門', 'Five Blessings': '五福臨門', 'Dune Journey at High Noon': '正午沙丘行旅', 'Spring Blossoms by the Pond': '池畔春櫻', 'Colonnade of Light': '光影石柱迴廊', 'Threshold of the Cloud Citadel': '雲端古城門檻', 'Quiet Morning in Plaza Mayor': '主廣場的靜謐清晨', 'Hillside Monastery in Blue Sky': '藍天下的山坡寺廟', 'Pavilion in the Green Courtyard': '綠茵庭院涼亭', 'Cliffside Town Above the Surf': '浪花之上的懸崖小鎮', 'Harbor Promenade by the Bay': '海灣港畔長堤', 'Stilt Fishermen of the Shallows': '淺灘立柱漁夫', 'Guardian of the Inca Terraces': '印加梯田的守望者', 'Embroidered Traditions': '刺繡傳統服飾', 'Riverside Terraces in Mist': '霧氣中的河畔梯田', 'Carved Window in Golden Stone': '金色石刻窗櫺', 'Street Performers in the Square': '廣場街頭藝人', 'Bronze Stroll in the Park': '公園漫步青銅像', 'Castle Glimpsed Through the Woods': '林間遙望城堡', 'Aerial Tapestry of Rooftops': '交織如織錦的屋頂俯瞰', 'Solitude on the Stormy Headland': '風暴海岬上的孤影', 'Pink Lotus Before the Peaks': '群峰前的粉紅蓮花', 'Golden Steppe Under Cobalt Sky': '鈷藍穹蒼下的金色草原', 'Amber Canopy in First Snow': '初雪中的琥珀樹冠', 'Reflections in the Cypress Swamp': '柏樹沼澤倒影', 'Autumn Tapestry on Still Water': '靜水中的秋日織錦', 'Grizzlies at the Salmon Falls': '鮭魚瀑布前的灰熊', 'Gulls Along the Curved Wall': '弧形石牆旁的海鷗', 'Emerald Amidst the Gold': '金黃林海中的常青樹', 'Blossom Reflected in Jade': '映入翡翠池水的花影', 'Waterfowl in Single File': '列隊滑行的水禽', 'Mist Over the Autumn Ridge': '秋嶺薄霧', 'Crimson Ribbon in the Woods': '林間赤紅花帶', 'Drifting on Rippled Silver': '銀波漣漪上的漂游', 'Tracks Across the Savanna': '草原上的車轍', 'Pink Tide on the Soda Lake': '鹼水湖上的粉紅潮汐', 'Tidal Patterns on Wet Sand': '濕沙上的潮汐紋理', 'Conifers Along the Emerald Shore': '翡翠湖畔的針葉林', 'Sunlit Pastures in Morning Haze': '晨霧中灑滿陽光的牧場', 'Emerald Canopy from Above': '高空俯瞰翠綠樹冠', 'Highland Meadow Under Blue Peaks': '藍峰下的高原草甸', 'Koi Beneath the Jade Surface': '碧波下的錦鯉', 'Antelopes in the Tall Grass': '高草叢中的羚羊', 'Lone Tree in the Mustard Fields': '油菜花田中的孤樹', 'Stillness on the Woodland River': '林間溪流的靜謐', 'Tapestry of Summer Blooms': '夏日繁花織錦', 'Sacred Cone Through the Veil': '雲紗中的神聖山錐', 'Prayer Flags Over Yamdrok Lake': '羊卓雍錯上空的經幡', 'Red Buttes of the High Desert': '高地沙漠的赤紅孤丘', 'Layered Silhouettes at Dawn': '破曉時的層疊剪影', 'Storm Clouds Over the Plateau': '高原上空的風暴雲層', 'Granite Towers Across the Sound': '海灣對岸的花崗岩尖峰', 'Crimson Rose Before Snow Peaks': '雪峰前的深紅玫瑰', 'Snow-Dusted Range Above the Bay': '海灣上方的覆雪山脈', 'Gateway Through the Polar Fjord': '極地峽灣的門戶', 'Sunbeams Through Alpine Ridges': '穿過高山山脊的陽光', 'Craggy Peaks Above Cloud Sea': '雲海之上的嶙峋奇峰', 'Golden Glow Over Canyon Walls': '峽谷岩壁上的金色餘暉', 'Glacial Basin Under Snow Peaks': '雪峰下的冰川盆地', 'Twilight Across Red Rock Gorge': '紅岩峽谷的暮色', 'Rain Curtain Over Distant Hills': '遠山上的雨幕', 'Highland Tarns in Summer Light': '夏日天光下的高原山塘', 'Lone Observer by the Alpine Lake': '高山湖畔的孤獨凝望者', 'Warm Mist in the Canyon Pass': '峽谷隘口的暖霧', 'Stillness Beneath Arid Ridges': '乾旱山脊下的靜謐', 'Broad Horizon of the Range': '綿延山脈的遼闊地平線', 'Mist Merging Sky and Water': '水天相接的薄霧', 'Highland Lake in Golden Grass': '金草環抱的高原湖泊', 'Pale Rainbow Over Open Sea': '開闊海面上的淡虹', 'Caravan Along the Blazing Ridge': '熾熱沙脊上的行旅隊伍', 'Amber Sun Over the Bay': '海灣上方的琥珀夕陽', 'Dune Silhouettes at Dusk': '黃昏時的沙丘剪影', 'Walking the Saffron Sands': '行走於番紅花般的沙地', 'Golden Reeds by Calm Water': '靜水旁的金色蘆葦', 'Evening March Across the Sands': '沙海上的暮色行進', 'Soft Sun Over Still Waters': '靜水上空的柔和夕陽', 'Stone Path Through Green Foliage': '穿過綠葉的石徑', 'Sunlit Cliff Against Azure Sky': '蔚藍天空下的向陽岩壁', 'Blossom Branch at Dusk': '暮色中的花枝', 'Ruins Framed in Golden Light': '金色光影中的古蹟石柱', 'Twin Figures in the Golden Surf': '金色浪花中的雙影', 'Double Arc Amidst Storm Clouds': '風暴雲層間的雙重彩虹', 'Distant Boats in Silver Mist': '銀霧中的遠舟'};
+    const photoLocTcMap = {'QUEENSTOWN, NEW ZEALAND': '皇后鎮，紐西蘭', 'PALMYRA, SYRIA': '帕米拉，敘利亞', 'DINAN, FRANCE': '迪南，法國', 'GREENLAND': '格陵蘭', 'AMAZON RAINFOREST': '亞馬遜雨林', 'ALASKA, UNITED STATES': '阿拉斯加，美國', 'ANTARCTIC PENINSULA, ANTARCTICA': '南極半島，南極洲', 'ATLANTIC COAST, PORTUGAL': '大西洋沿岸，葡萄牙', 'KO YAO, PHANG NGA': '長島縣，泰國攀牙', 'BALI, INDONESIA': '峇里島，印尼', 'LAKE LOUISE, ALBERTA': '路易斯湖，加拿大艾伯塔', 'BANFF, ALBERTA': '班夫，加拿大亞伯達省', 'BEIJING, CHINA': '北京，中國', 'BRETAGNE, FRANCE': '布列塔尼，法國', 'CADDO LAKE, TEXAS': '卡多湖，美國德州', 'CHINCHERO, PERU': '欽切羅，秘魯', 'COTSWOLDS, ENGLAND': '科茨沃爾德，英國', 'DANXIA, GUANGDONG': '丹霞，中國廣東', 'DOURO VALLEY, PORTUGAL': '杜羅河谷，葡萄牙', 'DUNHUANG, GANSU': '敦煌，中國甘肅', 'ERG CHEBBI, MOROCCO': '舍比沙丘，摩洛哥', 'ERHAI LAKE, YUNNAN': '洱海，中國雲南', 'FEZ, MOROCCO': '非斯，摩洛哥', 'FURANO, HOKKAIDO': '富良野，日本北海道', 'GRAND CANYON, ARIZONA': '大峽谷，美國亞利桑那州', 'GUILIN, GUANGXI': '桂林，中國廣西', 'DEEP WATER BAY, HONG KONG': '深水灣，香港', 'REPULSE BAY, HONG KONG': '淺水灣，香港', 'HOHENSCHWANGAU, BAVARIA': '霍恩施萬高，德國巴伐利亞', 'HOKKAIDO, JAPAN': '北海道，日本', 'HUANGSHAN, ANHUI': '黃山，中國安徽', 'ICELAND': '冰島', 'INNER MONGOLIA, CHINA': '內蒙古，中國', 'JIUZHAIGOU, SICHUAN': '九寨溝，中國四川', 'KAMIKOCHI, NAGANO': '上高地，日本長野縣', 'KANAS, XINJIANG': '喀納斯，中國新疆', 'KATMAI, ALASKA': '卡特邁，美國阿拉斯加', 'KOGGALA, SRI LANKA': '科加拉，斯里蘭卡', 'KUNMING, YUNNAN': '昆明，中國雲南', 'SYDNEY, AUSTRALIA': '雪梨，澳洲', 'KYOTO, JAPAN': '京都，日本', 'LADAKH, INDIA': '拉達克，印度', 'LAKE DISTRICT, ENGLAND': '湖區，英國', 'LAKE NAKURU, KENYA': '納庫魯湖，肯亞', 'EAST AFRICA': '東非', 'LEMAIRE CHANNEL, ANTARCTICA': '勒梅爾海峽，南極洲', 'LUOPING, YUNNAN': '羅平，中國雲南', 'MAASAI MARA, KENYA': '馬賽馬拉，肯亞', 'MACHU PICCHU, PERU': '馬丘比丘，秘魯', 'MADRID, SPAIN': '馬德里，西班牙', 'MERZOUGA, MOROCCO': '梅爾祖卡，摩洛哥', 'MONUMENT VALLEY, UTAH': '紀念碑谷，美國猶他州', 'MOUNT FUJI, SHIZUOKA': '富士山，日本靜岡縣', 'NAMTSO, TIBET': '納木錯，中國西藏', 'TIBET, CHINA': '西藏，中國', 'PONT DU GARD, FRANCE': '加爾橋，法國', 'NIAGARA FALLS, ONTARIO': '尼亞加拉瀑布，加拿大安大略省', 'NIKKO, TOCHIGI': '日光，日本栃木縣', 'NORMANDY, FRANCE': '諾曼第，法國', 'PATAGONIA, CHILE': '巴塔哥尼亞，智利', 'PERSEPOLIS, IRAN': '波斯波利斯，伊朗', 'PETRA, JORDAN': '佩特拉，約旦', 'SAHARA DESERT, MOROCCO': '撒哈拉沙漠，摩洛哥', 'DONOSTIA-SAN SEBASTIÁN, SPAIN': '多若斯迪亞，西班牙', 'TAI TAM INTERMEDIATE RESERVOIR, HONG KONG': '大潭中水塘，香港', 'SALAMANCA, SPAIN': '薩拉曼卡，西班牙', 'GRAND CANYON VILLAGE, ARIZONA': '大峽谷村，美國亞利桑那', 'SALAR DE UYUNI, BOLIVIA': '烏尤尼鹽沼，玻利維亞', 'SAN SEBASTIÁN, SPAIN': '聖塞瓦斯蒂安，西班牙', 'SANTIAGO, CHILE': '聖地牙哥，智利', 'SCOTTISH HIGHLANDS, SCOTLAND': '高地，蘇格蘭', 'SELJALANDSFOSS, ICELAND': '塞里雅蘭瀑布，冰島', 'SERENGETI, TANZANIA': '塞倫蓋蒂，坦尚尼亞', 'SHANGRI-LA, YUNNAN': '香格里拉，中國雲南', 'WICKLOW, IRELAND': '威克洛，愛爾蘭', 'LIVERPOOL, UNITED KINGDOM': '利物浦，英國', 'ST. PETERSBURG, RUSSIA': '聖彼得堡，俄羅斯', 'RUSSIA': '俄羅斯', 'TIANSHAN, XINJIANG': '天山，中國新疆', 'TIBETAN PLATEAU, QINGHAI': '青藏高原，中國青海', 'TORRES DEL PAINE, CHILE': '百內國家公園，智利', 'WADI RUM, JORDAN': '瓦迪拉姆，約旦', 'WEST LAKE, ZHEJIANG': '西湖，中國浙江', 'YAMDROK LAKE, TIBET': '羊卓雍錯，中國西藏', 'YANGSHUO, GUANGXI': '陽朔，中國廣西', 'YUNNAN, CHINA': '雲南，中國', 'ZHANGJIAJIE, HUNAN': '張家界，中國湖南'};
+
+    function getPhotoTitle(photo, lang) {
+      if (!photo) return '';
+      if (lang === 'en') return photo.title || '';
+      return convertTextLang(photoTitleTcMap[photo.title] || photo.title || '', lang);
+    }
+    function getPhotoLocation(photo, lang) {
+      if (!photo) return '';
+      if (lang === 'en') return photo.location || '';
+      return convertTextLang(photoLocTcMap[photo.location] || photo.location || '', lang);
+    }
+    function getPhotoDescription(photo, lang) {
+      if (!photo) return '';
+      const raw = (photo.description && (photo.description[lang] || photo.description.en)) || '';
+      return convertTextLang(raw, lang);
+    }
+
+    const BASE_URL = 'https://noreg714.github.io/my-photo-album/images/';
+    const PHOTO_SPECS = [
+      ['Cascades', 13, 'cascades', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W'],
+      ['Culture', 24, 'culture', 'MACHU PICCHU, PERU', '13.1631° S, 72.5450° W'],
+      ['Forests', 26, 'forests', 'KYOTO, JAPAN', '35.0116° N, 135.7681° E'],
+      ['Mountains', 22, 'mountains', 'TIBET, CHINA', '29.6500° N, 91.1000° E'],
+      ['Sunsets', 15, 'sunsets', 'MERZOUGA, MOROCCO', '31.0801° N, 4.0133° W']
+    ];
+    const TITLES = Object.keys(photoTitleTcMap);
+
+    function buildPhotos() {
+      const list = [];
+      let id = 1;
+      for (const [folder, count, catId, loc, coords] of PHOTO_SPECS) {
+        for (let i = 1; i <= count; i++) {
+          const title = TITLES[(id - 1) % TITLES.length];
+          list.push({
+            id: id++,
+            title,
+            vol: { en: folder, tc: folder, sc: folder },
+            categoryId: catId,
+            location: loc,
+            coords,
+            description: { en: `${title} — archival study from the MaxMa Collection.`, tc: `${title} — MaxMa 典藏集作品。`, sc: `${title} — MaxMa 典藏集作品。` },
+            url: `${BASE_URL}${folder}-${i}.webp`
+          });
+        }
+      }
+      return list;
+    }
+
+    function galleryApp() {
+      return {
+        viewMode: 'standard',
+        gridCols: 3,
+        viewportWidth: window.innerWidth,
+        activeCategory: 'all',
+        lightboxOpen: false,
+        currentPhotoIndex: 0,
+        currentPhoto: null,
+        currentLang: 'en',
+        loadProgress: 12,
+        galleryReady: false,
+        floraMetrics: {
+          gridCols: 7, gridRows: 7, floraCount: 49,
+          desktop: { colSpacing: 450, rowSpacing: 460, scale: 1, driftSpeedX: 0.09, driftSpeedY: 0.07, driftBoost: 1, damping: 0.93 },
+          mobile: { breakpoint: 640, colSpacing: 195, rowSpacing: 205, scale: 0.54, driftSpeedX: 0.09, driftSpeedY: 0.07, driftBoost: 1.15, damping: 0.945 },
+          interaction: { dragFactor: 0.92, wheelFactor: 0.22, maxWheelVel: 42 },
+          sizePresets: {
+            tall: { w: 232, h: 318 }, landscape: { w: 274, h: 180 },
+            square: { w: 222, h: 222 }, compact: { w: 224, h: 176 }, wide: { w: 308, h: 174 }
+          }
+        },
+        categories: [
+          { id: 'all', label: { en: 'All', tc: '全部', sc: '全部' } },
+          { id: 'mountains', label: { en: 'Mountains', tc: '山川湖泊', sc: '山川湖泊' } },
+          { id: 'sunsets', label: { en: 'Sunsets', tc: '日落餘暉', sc: '日落余晖' } },
+          { id: 'culture', label: { en: 'Culture', tc: '人文印記', sc: '人文印记' } },
+          { id: 'forests', label: { en: 'Forests', tc: '森林秘境', sc: '森林秘境' } },
+          { id: 'cascades', label: { en: 'Cascades', tc: '飛瀑流泉', sc: '飞瀑流泉' } }
+        ],
+        photos: buildPhotos(),
+        get filteredPhotos() {
+          if (this.activeCategory === 'all') return this.photos;
+          return this.photos.filter(p => p.categoryId === this.activeCategory);
+        },
+        get effectiveCols() {
+          if (this.viewportWidth <= 480) return 1;
+          if (this.viewportWidth <= 768) return 2;
+          return this.gridCols;
+        },
+        get masonryColumns() {
+          const colsCount = this.effectiveCols;
+          const cols = Array.from({ length: colsCount }, () => []);
+          this.filteredPhotos.forEach((p, i) => cols[i % colsCount].push(p));
+          return cols;
+        },
+        setFloraFullscreen(isOpen) {
+          const wrap = document.getElementById('flora-frame-wrap');
+          const active = Boolean(isOpen) && this.viewMode === 'flora';
+          document.body.classList.toggle('flora-lightbox-fullscreen', active);
+          if (wrap) wrap.classList.toggle('is-fullscreen', active);
+        },
+        syncFloraMetrics(iframe) {
+          try { iframe.contentWindow?.postMessage({ type: 'FLORA_METRICS_SYNC', metrics: this.floraMetrics }, '*'); } catch (e) {}
+        },
+        syncFloraTheme(iframe) {
+          const isLight = document.documentElement.classList.contains('light');
+          const themeBg = isLight ? '#ffffff' : '#0d0d0d';
+          try { iframe.contentWindow?.postMessage({ type: 'FLORA_THEME_SYNC', theme: isLight ? 'light' : 'dark', isLight, bg: themeBg }, '*'); } catch (e) {}
+        },
+        applyFloraEmbedStyle(iframe) {
+          try {
+            const isLight = document.documentElement.classList.contains('light');
+            const themeBg = isLight ? '#ffffff' : '#0d0d0d';
+            const doc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (!doc || !doc.head || !doc.body) return;
+            doc.documentElement.classList.toggle('light', isLight);
+            doc.body.classList.toggle('light-mode', isLight);
+            let style = doc.getElementById('flora-embed-override');
+            if (!style) { style = doc.createElement('style'); style.id = 'flora-embed-override'; doc.head.appendChild(style); }
+            style.textContent = `
+              #site-header, header, nav, #mobile-menu, #hoverTooltip { display: none !important; }
+              html, body, #galleryViewport { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; background: ${themeBg} !important; }
+            `;
+          } catch (e) {}
+        },
+        onFloraIframeLoad(iframe) {
+          if (!iframe) return;
+          this.syncFloraMetrics(iframe);
+          this.syncFloraTheme(iframe);
+          this.applyFloraEmbedStyle(iframe);
+        },
+        initApp() {
+          this.loadProgress = 100;
+          this.galleryReady = true;
+          window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'FLORA_LIGHTBOX_STATE') this.setFloraFullscreen(Boolean(data.isOpen));
+            if (data.type === 'FLORA_READY') {
+              const iframe = document.getElementById('flora-iframe');
+              if (iframe) this.onFloraIframeLoad(iframe);
+            }
+          });
+          window.addEventListener('resize', () => {
+            this.viewportWidth = window.innerWidth;
+            try { lucide.createIcons(); } catch (e) {}
+          });
+          this.$watch('viewMode', (mode) => {
+            document.body.style.overflow = mode === 'flora' ? 'hidden' : '';
+            if (mode !== 'flora') this.setFloraFullscreen(false);
+            if (mode === 'standard') window.scrollTo({ top: 0, behavior: 'instant' });
+            this.$nextTick(() => {
+              try { lucide.createIcons(); } catch (e) {}
+              if (mode === 'flora') {
+                const iframe = document.getElementById('flora-iframe');
+                if (iframe) {
+                  requestAnimationFrame(() => {
+                    this.onFloraIframeLoad(iframe);
+                    try { iframe.contentWindow?.postMessage({ type: 'FLORA_RESUME' }, '*'); } catch (e) {}
+                  });
+                }
+              }
+            });
+          });
+          this.$nextTick(() => { try { lucide.createIcons(); } catch (e) {} });
+        },
+        openLightbox(photo) {
+          this.currentPhoto = photo;
+          this.currentPhotoIndex = this.filteredPhotos.findIndex(p => p.id === photo.id);
+          this.lightboxOpen = true;
+          document.body.style.overflow = 'hidden';
+          this.$nextTick(() => { try { lucide.createIcons(); } catch (e) {} });
+        },
+        closeLightbox() {
+          this.lightboxOpen = false;
+          document.body.style.overflow = this.viewMode === 'flora' ? 'hidden' : 'auto';
+        },
+        nextPhoto() {
+          if (!this.filteredPhotos.length) return;
+          this.currentPhotoIndex = (this.currentPhotoIndex + 1) % this.filteredPhotos.length;
+          this.currentPhoto = this.filteredPhotos[this.currentPhotoIndex];
+        },
+        prevPhoto() {
+          if (!this.filteredPhotos.length) return;
+          this.currentPhotoIndex = (this.currentPhotoIndex - 1 + this.filteredPhotos.length) % this.filteredPhotos.length;
+          this.currentPhoto = this.filteredPhotos[this.currentPhotoIndex];
+        }
+      }
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('light');
+      const isLight = document.documentElement.classList.contains('light');
+      const floraIframe = document.getElementById('flora-iframe');
+      if (floraIframe) {
+        try {
+          floraIframe.contentWindow?.postMessage({
+            type: 'FLORA_THEME_SYNC',
+            theme: isLight ? 'light' : 'dark',
+            isLight,
+            bg: isLight ? '#ffffff' : '#0d0d0d'
+          }, '*');
+        } catch (e) {}
+      }
+      try { lucide.createIcons(); } catch (e) {}
+    }
+
+    function toggleMobileMenu() {
+      const m = document.getElementById('mobile-menu');
+      const open = m.classList.contains('opacity-100');
+      m.classList.toggle('opacity-100', !open);
+      m.classList.toggle('pointer-events-auto', !open);
+      m.classList.toggle('opacity-0', open);
+      m.classList.toggle('pointer-events-none', open);
+      document.body.classList.toggle('mobile-menu-open', !open);
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      window.dispatchEvent(new CustomEvent('language-changed', { detail: { lang } }));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try { lucide.createIcons(); } catch (e) {}
+    });
+  </script>
+</body>
+</html>
