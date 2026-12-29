@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Max Ma Collection — Editorial Photography Showcase</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#0d0d0d',
+              surface: '#141414',
+              card: '#111111',
+              border: '#222222',
+              muted: '#888888',
+              gold: '#D4AF37'
+            }
+          },
+          fontFamily: {
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            sans: ['Montserrat', 'Helvetica', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts: Cormorant Garamond & Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- OpenCC-js for Traditional/Simplified Chinese Conversion -->
+  <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <style>
+    html { overflow-y: scroll; scrollbar-gutter: stable; }
+    body {
+      background-color: #0d0d0d;
+      color: #e6e6e6;
+      font-family: 'Montserrat', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .light body { background-color: #f7f7f7; color: #1a1a1a; }
+    .font-serif-title { font-family: 'Cormorant Garamond', serif; }
+
+    #top-progress-bar {
+      position: fixed; top: 0; left: 0; height: 2px; width: 0%; z-index: 60;
+      background: linear-gradient(90deg, #888888, #D4AF37, #ffffff);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      pointer-events: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d0d0d; }
+    .light ::-webkit-scrollbar-track { background: #f7f7f7; }
+    ::-webkit-scrollbar-thumb { background: #333333; border-radius: 3px; }
+    .light ::-webkit-scrollbar-thumb { background: #cccccc; }
+
+    .glass-nav {
+      background: rgba(13, 13, 13, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: background 0.3s ease, border-color 0.3s ease, opacity 0.2s ease;
+    }
+    .light .glass-nav { background: rgba(247, 247, 247, 0.88); }
+
+    body.mobile-menu-open #gallery-mode-toggle,
+    body.flora-lightbox-fullscreen #gallery-mode-toggle { display: none !important; }
+
+    body.flora-lightbox-fullscreen header.glass-nav {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    #flora-frame-wrap.is-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      z-index: 70 !important;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .true-masonry { display: flex; align-items: flex-start; gap: 1.5rem; }
+    .masonry-col { flex: 1 1 0%; min-width: 0; display: flex; flex-direction: column; }
+
+    .fade-in { animation: fadeIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes pulse-slow {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.75; }
+    }
+    .skeleton-loader { animation: pulse-slow 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+    .lightbox-swipe-stage {
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="selection:bg-white selection:text-black min-h-screen flex flex-col justify-between"
+      x-data="galleryApp()"
+      x-init="initApp()"
+      @keydown.escape.window="closeLightbox()"
+      @keydown.left.window="if(lightboxOpen) prevPhoto()"
+      @keydown.right.window="if(lightboxOpen) nextPhoto()">
+
+  <div id="top-progress-bar" :style="`width: ${loadProgress}%; opacity: ${galleryReady ? 0 : 1};`"></div>
+
+  <header class="fixed top-0 left-0 w-full z-50 glass-nav border-b border-neutral-900 [.light_&]:border-neutral-200 flex justify-between items-center px-6 md:px-12 py-6 transition-all duration-300">
+    <div class="flex items-center space-x-3 w-1/2 md:w-1/4">
+      <a href="index.html" class="inline-flex items-center space-x-3 group">
+        <span class="text-xs uppercase tracking-[0.3em] font-medium text-white [.light_&]:text-neutral-900 group-hover:opacity-80 transition-opacity" data-i18n="brand-name">MaxMa Collection</span>
+        <span class="text-[10px] text-neutral-400 [.light_&]:text-neutral-500 border border-neutral-700 [.light_&]:border-neutral-300 group-hover:border-neutral-400 px-2 py-0.5 rounded-full hidden sm:inline-block transition-colors" data-i18n="edition-badge">EDITION 2026</span>
+      </a>
+    </div>
+
+    <nav class="hidden md:flex justify-center space-x-8 text-xs tracking-[0.2em] uppercase text-neutral-300 [.light_&]:text-neutral-700 w-2/4 text-center">
+      <a href="index.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-home">Home</a>
+      <a href="gallery.html" class="text-white [.light_&]:text-black font-medium transition-colors" data-i18n="nav-gallery">Gallery</a>
+      <a href="photobooks.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-perspectives">Photobooks</a>
+      <a href="exhibition.html" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-exhibition">Virtual Space</a>
+    </nav>
+
+    <div class="flex justify-end items-center space-x-4 w-1/2 md:w-1/4">
+      <div class="hidden md:flex items-center space-x-2 text-[10px] uppercase tracking-[0.15em] text-neutral-300 [.light_&]:text-neutral-700">
+        <button id="lang-en" type="button" onclick="setLanguage('en')" class="text-white [.light_&]:text-black font-medium transition-colors">EN</button>
+        <span class="text-neutral-600">/</span>
+        <button id="lang-tc" type="button" onclick="setLanguage('tc')" class="hover:text-white [.light_&]:hover:text-black transition-colors">繁</button>
+        <span class="text-neutral-600">/</span>
+        <button id="lang-sc" type="button" onclick="setLanguage('sc')" class="hover:text-white [.light_&]:hover:text-black transition-colors">简</button>
+      </div>
+
+      <button id="theme-toggle" type="button" onclick="toggleTheme()" class="hidden md:flex items-center justify-center w-8 h-8 rounded-full border border-neutral-700 [.light_&]:border-neutral-300 hover:border-white [.light_&]:hover:border-black text-neutral-300 [.light_&]:text-neutral-700 hover:text-white [.light_&]:hover:text-black transition-all duration-300" aria-label="Toggle Theme">
+        <i data-lucide="sun" id="sun-icon" class="w-3.5 h-3.5 hidden"></i>
+        <i data-lucide="moon" id="moon-icon" class="w-3.5 h-3.5 block"></i>
+      </button>
+
+      <button id="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" class="md:hidden flex items-center justify-center w-8 h-8 text-neutral-300 [.light_&]:text-neutral-700 hover:text-white [.light_&]:hover:text-black transition-colors" aria-label="Open Menu">
+        <i data-lucide="menu" id="menu-icon" class="w-5 h-5 block"></i>
+        <i data-lucide="x" id="close-icon" class="w-5 h-5 hidden"></i>
+      </button>
+    </div>
+  </header>
+
+  <div id="mobile-menu" class="fixed inset-0 bg-[#0d0d0d] [.light_&]:bg-[#f7f7f7] z-40 flex flex-col justify-center items-center space-y-8 text-sm uppercase tracking-[0.3em] text-neutral-300 [.light_&]:text-neutral-700 opacity-0 pointer-events-none transition-all duration-300 md:hidden">
+    <a href="index.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-home">Home</a>
+    <a href="gallery.html" onclick="toggleMobileMenu()" class="text-white [.light_&]:text-black font-medium transition-colors" data-i18n="nav-gallery">Gallery</a>
+    <a href="photobooks.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-perspectives">Photobooks</a>
+    <a href="exhibition.html" onclick="toggleMobileMenu()" class="hover:text-white [.light_&]:hover:text-black transition-colors" data-i18n="nav-exhibition">Virtual Space</a>
+    <div class="w-12 h-[1px] bg-neutral-800 [.light_&]:bg-neutral-300 my-2"></div>
+    <div class="flex items-center space-x-3 text-xs tracking-[0.2em]">
+      <button id="mob-lang-en" type="button" onclick="setLanguage('en'); toggleMobileMenu();" class="text-white [.light_&]:text-black font-medium transition-colors">EN</button>
+      <span class="text-neutral-600">/</span>
+      <button id="mob-lang-tc" type="button" onclick="setLanguage('tc'); toggleMobileMenu();" class="hover:text-white [.light_&]:hover:text-black transition-colors">繁</button>
+      <span class="text-neutral-600">/</span>
+      <button id="mob-lang-sc" type="button" onclick="setLanguage('sc'); toggleMobileMenu();" class="hover:text-white [.light_&]:hover:text-black transition-colors">简</button>
+    </div>
+    <button type="button" onclick="toggleTheme();" class="flex items-center space-x-2 text-xs tracking-[0.2em] text-neutral-400 hover:text-white [.light_&]:hover:text-black transition-colors pt-2">
+      <span id="mob-theme-dark" class="flex items-center space-x-2"><i data-lucide="moon" class="w-4 h-4"></i><span class="text-[10px] uppercase" data-i18n="theme-dark">DARK MODE</span></span>
+      <span id="mob-theme-light" class="flex items-center space-x-2 hidden"><i data-lucide="sun" class="w-4 h-4"></i><span class="text-[10px] uppercase" data-i18n="theme-light">LIGHT MODE</span></span>
+    </button>
+  </div>
+
+  <div id="gallery-mode-toggle" class="fixed top-[88px] md:top-[96px] left-0 w-full z-50 flex justify-center pointer-events-none px-4">
+    <div role="tablist" aria-label="Gallery Edition Switcher"
+         class="pointer-events-auto inline-flex items-center p-1 rounded-full bg-neutral-900/95 [.light_&]:bg-white/95 backdrop-blur-xl border border-neutral-700/80 [.light_&]:border-neutral-300 shadow-lg">
+      <button type="button" role="tab" :aria-selected="viewMode === 'standard'" @click="viewMode = 'standard'"
+              :class="viewMode === 'standard' ? 'bg-white [.light_&]:bg-neutral-900 text-black [.light_&]:text-white shadow-sm' : 'text-neutral-400 [.light_&]:text-neutral-600 hover:text-white [.light_&]:hover:text-black'"
+              class="px-5 py-2 rounded-full text-[11px] font-normal uppercase tracking-[0.22em] transition-all duration-300 flex items-center gap-2">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>STANDARD</span>
+      </button>
+      <button type="button" role="tab" :aria-selected="viewMode === 'flora'" @click="viewMode = 'flora'"
+              :class="viewMode === 'flora' ? 'bg-white [.light_&]:bg-neutral-900 text-black [.light_&]:text-white shadow-sm' : 'text-neutral-400 [.light_&]:text-neutral-600 hover:text-white [.light_&]:hover:text-black'"
+              class="px-5 py-2 rounded-full text-[11px] font-normal uppercase tracking-[0.22em] transition-all duration-300 flex items-center gap-2">
+        <i data-lucide="flower-2" class="w-3.5 h-3.5"></i><span>FLORA</span>
+      </button>
+    </div>
+  </div>
+
+  <main id="gallery" class="relative z-30 mx-auto w-full flex-grow transition-opacity duration-500"
+        :class="[galleryReady ? 'opacity-100' : 'opacity-70', viewMode === 'flora' ? 'max-w-none p-0 overflow-hidden' : 'max-w-[1700px] px-6 md:px-12 pt-[156px] md:pt-[164px] pb-20']">
+
+    <div x-show="viewMode === 'standard'" x-cloak>
+      <div class="true-masonry mb-12">
+        <template x-for="(colPhotos, colIdx) in masonryColumns" :key="activeCategory + '-' + effectiveCols + '-' + colIdx">
+          <div class="masonry-col">
+            <template x-for="photo in colPhotos" :key="photo.id">
+              <div @click="openLightbox(photo)" class="card-item group relative cursor-pointer mb-6" x-data="{ loaded: false }">
+                <div class="overflow-hidden rounded-lg bg-neutral-900/80 [.light_&]:bg-neutral-200 relative shadow-md" :class="loaded ? '' : 'min-h-[250px]'">
+                  <div x-show="!loaded" class="absolute inset-0 flex flex-col items-center justify-center bg-neutral-900/90 [.light_&]:bg-neutral-200 skeleton-loader z-10">
+                    <div class="w-6 h-6 border-2 border-neutral-700 border-t-white rounded-full animate-spin mb-2"></div>
+                    <span class="text-[9px] uppercase tracking-[0.2em] text-neutral-500" data-i18n="loading-text">LOADING...</span>
+                  </div>
+                  <img :src="photo.url" :alt="getPhotoTitle(photo, currentLang)" loading="lazy" decoding="async"
+                       x-init="if ($el.complete) { $el.decode().catch(() => {}).finally(() => { loaded = true; }); }"
+                       @load="const img = $el; if (img.decode) { img.decode().catch(() => {}).finally(() => { loaded = true; }); } else { loaded = true; }"
+                       class="w-full h-auto block object-cover brightness-90 contrast-115 transition-all duration-700 ease-out group-hover:brightness-105 group-hover:scale-105"
+                       :class="loaded ? 'fade-in' : 'opacity-0'">
+                  <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
+                    <div class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white">
+                      <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                    </div>
+                  </div>
+                  <div class="absolute bottom-4 left-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-start gap-1.5 z-20">
+                    <span class="text-[9px] uppercase tracking-[0.25em] bg-black/70 backdrop-blur-md border border-white/10 text-neutral-300 px-3 py-1 rounded-full"
+                          x-text="photo.vol[currentLang] || photo.vol.en"></span>
+                    <span class="text-[9px] uppercase tracking-[0.2em] bg-black/70 backdrop-blur-md border border-white/10 text-neutral-300 px-3 py-1 rounded-full flex items-center gap-1.5">
+                      <i data-lucide="map-pin" class="w-3 h-3 text-brand-gold"></i>
+                      <span x-text="getPhotoLocation(photo, currentLang)"></span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+      <div x-show="filteredPhotos.length === 0" class="py-24 text-center text-neutral-500 text-xs uppercase tracking-[0.3em]" data-i18n="empty-gallery">
+        NO PHOTOGRAPHS FOUND IN THIS CATEGORY.
+      </div>
+    </div>
+
+    <div id="flora-frame-wrap" x-show="viewMode === 'flora'" x-cloak
+         class="fixed inset-0 w-full h-[100dvh] z-30 overflow-hidden bg-[#0d0d0d] [.light_&]:bg-white transition-colors duration-300">
+      <iframe id="flora-iframe"
+              src="flora.html"
+              title="MaxMa Collection — Flora Edition"
+              @load="onFloraIframeLoad($el)"
+              class="w-full h-full border-0 block bg-[#0d0d0d] [.light_&]:bg-white"></iframe>
+    </div>
+  </main>
+
+  <div x-show="viewMode === 'standard'" x-cloak
+       class="fixed bottom-6 md:bottom-3 left-0 w-full z-40 flex justify-center px-3 sm:px-4 pointer-events-none"
+       style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="pointer-events-auto inline-flex items-center gap-2 md:gap-3 bg-neutral-900/90 [.light_&]:bg-white/90 backdrop-blur-xl border border-neutral-800 [.light_&]:border-neutral-200 p-2 md:p-2 rounded-full shadow-2xl overflow-x-auto max-w-full no-scrollbar">
+      <div class="flex items-center space-x-1.5 md:space-x-1 shrink-0">
+        <template x-for="category in categories" :key="category.id">
+          <button type="button" @click="activeCategory = category.id"
+                  :class="activeCategory === category.id ? 'bg-white [.light_&]:bg-neutral-900 text-black [.light_&]:text-white font-medium shadow-sm' : 'text-neutral-400 [.light_&]:text-neutral-600 hover:text-white [.light_&]:hover:text-black'"
+                  class="px-3.5 py-2 md:px-3 md:py-1 text-[11px] md:text-[10px] uppercase tracking-[0.15em] rounded-full transition-all duration-300 whitespace-nowrap">
+            <span x-text="category.label[currentLang] || category.label.en"></span>
+          </button>
+        </template>
+      </div>
+      <div class="hidden md:flex items-center">
+        <div class="w-[1px] h-5 bg-neutral-800 [.light_&]:bg-neutral-250 shrink-0 mx-2"></div>
+        <div class="flex items-center space-x-2 shrink-0 px-1">
+          <button type="button" @click="gridCols = 2" :class="gridCols === 2 ? 'text-white [.light_&]:text-black' : 'text-neutral-500 hover:text-neutral-300'" title="2 Columns Grid" class="p-1 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="3" width="7" height="18" rx="1"/><rect x="13" y="3" width="7" height="18" rx="1"/></svg>
+          </button>
+          <button type="button" @click="gridCols = 3" :class="gridCols === 3 ? 'text-white [.light_&]:text-black' : 'text-neutral-500 hover:text-neutral-300'" title="3 Columns Grid" class="p-1 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+          </button>
+          <button type="button" @click="gridCols = 4" :class="gridCols === 4 ? 'text-white [.light_&]:text-black' : 'text-neutral-500 hover:text-neutral-300'" title="4 Columns Grid" class="p-1 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="0.5"/><rect x="9.5" y="3" width="5" height="5" rx="0.5"/><rect x="16" y="3" width="5" height="5" rx="0.5"/><rect x="3" y="9.5" width="5" height="5" rx="0.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.5"/><rect x="16" y="9.5" width="5" height="5" rx="0.5"/><rect x="3" y="16" width="5" height="5" rx="0.5"/><rect x="9.5" y="16" width="5" height="5" rx="0.5"/><rect x="16" y="16" width="5" height="5" rx="0.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div x-show="lightboxOpen"
+       x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 bg-[#070707]/95 flex flex-col justify-between p-4 sm:p-6 md:p-10 backdrop-blur-2xl overflow-y-auto" x-cloak>
+    <div class="flex items-center justify-between w-full max-w-[1700px] mx-auto z-20 pb-4 border-b border-neutral-900 shrink-0">
+      <div class="flex items-center space-x-4 text-xs tracking-[0.25em] text-neutral-500 uppercase">
+        <span class="text-white font-medium" x-text="currentPhotoIndex + 1"></span>
+        <span>/</span>
+        <span x-text="filteredPhotos.length"></span>
+        <span class="hidden sm:inline-block border-l border-neutral-800 pl-4 font-serif-title text-base text-white" x-text="getPhotoTitle(currentPhoto, currentLang)"></span>
+      </div>
+      <button type="button" @click="closeLightbox()" class="p-2.5 rounded-full bg-brand-surface border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 transition-all">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <div class="flex-grow flex flex-col lg:flex-row items-center justify-center w-full max-w-[1700px] mx-auto my-auto gap-6 relative py-4">
+      <div class="lightbox-swipe-stage relative flex-grow w-full h-[50vh] lg:h-[78vh] flex items-center justify-center px-10 sm:px-14 overflow-hidden"
+           @touchstart.passive="onLightboxTouchStart($event)"
+           @touchmove.passive="onLightboxTouchMove($event)"
+           @touchend="onLightboxTouchEnd($event)">
+        <button type="button" @click.stop="prevPhoto()" class="absolute left-0 sm:left-2 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/80 text-neutral-200 hover:text-white hover:bg-black border border-neutral-800 transition-colors shadow-lg">
+          <i data-lucide="chevron-left" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+        <template x-if="currentPhoto">
+          <img :src="currentPhoto.url"
+               :alt="getPhotoTitle(currentPhoto, currentLang)"
+               :style="`transform: translateX(${swipeOffsetX}px); transition: ${isSwiping ? 'none' : 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)'};`"
+               class="max-h-full w-auto max-w-full object-contain rounded-lg shadow-2xl border border-neutral-800/50">
+        </template>
+        <button type="button" @click.stop="nextPhoto()" class="absolute right-0 sm:right-2 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-black/80 text-neutral-200 hover:text-white hover:bg-black border border-neutral-800 transition-colors shadow-lg">
+          <i data-lucide="chevron-right" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+        </button>
+      </div>
+
+      <template x-if="currentPhoto">
+        <div class="w-full lg:w-80 bg-brand-surface/90 border border-neutral-800 rounded-xl p-5 text-xs space-y-5 shrink-0 backdrop-blur-lg max-h-[40vh] lg:max-h-[78vh] overflow-y-auto">
+          <div class="border-b border-neutral-800 pb-4">
+            <span class="text-[10px] uppercase tracking-[0.25em] text-neutral-400 block mb-1" x-text="currentPhoto.vol[currentLang] || currentPhoto.vol.en"></span>
+            <h2 class="font-serif-title text-2xl text-white font-normal" x-text="getPhotoTitle(currentPhoto, currentLang)"></h2>
+            <p class="text-neutral-400 text-[11px] mt-2 font-light leading-relaxed" x-text="getPhotoDescription(currentPhoto, currentLang)"></p>
+          </div>
+          <div class="space-y-3 pt-1">
+            <div class="text-[9px] uppercase tracking-[0.25em] text-neutral-500 font-normal" data-i18n="location-coords-label">LOCATION & COORDINATES</div>
+            <div>
+              <span class="text-white font-medium block text-sm tracking-[0.12em] mb-2.5" x-text="getPhotoLocation(currentPhoto, currentLang)"></span>
+              <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(currentPhoto.location + ' ' + currentPhoto.coords)"
+                 target="_blank"
+                 class="inline-flex items-center gap-1.5 text-brand-gold hover:underline text-xs font-mono tracking-wider bg-neutral-900/80 border border-neutral-800 px-3 py-2 rounded-lg w-full justify-between transition-colors hover:border-brand-gold/50">
+                <span class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span x-text="currentPhoto.coords"></span></span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5 text-neutral-500"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div class="hidden md:block w-full text-center pt-2 border-t border-neutral-900 text-[10px] uppercase tracking-[0.3em] text-neutral-500 shrink-0" data-i18n="lightbox-hint">
+      SWIPE, USE ARROW KEYS OR BUTTONS TO NAVIGATE • ESC TO CLOSE
+    </div>
+  </div>
+
+  <footer id="contact" x-show="viewMode === 'standard'" class="relative z-30 bg-black [.light_&]:bg-[#eaeaea] py-12 px-6 md:px-12 border-t border-neutral-900 [.light_&]:border-neutral-300 flex flex-col md:flex-row justify-between items-center text-neutral-500 transition-colors duration-300">
+    <div class="mb-4 md:mb-0 tracking-widest text-center md:text-left text-[10px]" data-i18n="footer-rights">
+      © 2026 MAX MA PHOTO COLLECTION. ALL RIGHTS RESERVED.
+    </div>
+    <div class="flex space-x-6 uppercase tracking-widest text-[10px]">
+      <a href="javascript:void(0);" class="hover:text-white [.light_&]:hover:text-black transition-colors">linkedin</a>
+    </div>
+  </footer>
+
+  <script>
+    let currentLang = 'en';
+
+    function convertTextLang(text, lang) {
+      if (!text || lang === 'en' || lang === 'tc') return text || '';
+      if (lang === 'sc' && window.OpenCC) {
+        try { return OpenCC.Converter({ from: 'hk', to: 'cn' })(text); } catch (e) { return text; }
+      }
+      return text;
+    }
+
+    const photoTitleTcMap = {'Moonlit Glacier Ridge': '月色冰川山脊', 'Solitary Gentoo on Ice': '冰原上的孤獨巴布亞企鵝', 'Curtain of White Water': '白水簾幕', 'Emerald Horseshoe Plunge': '翡翠馬蹄飛瀑', 'Penguin Colony by the Icebergs': '冰山旁的企鵝群', 'Blue Ice Horizon': '湛藍冰川地平線', 'Autumn Terraces of Turquoise': '秋色碧水鈣華階地', 'Sylvan Torrent in Gold': '金秋林間急流', 'Mirror of the Salt Flats': '鹽沼鏡面倒影', 'Veil Over the Basalt Cliff': '玄武岩峭壁水紗', 'Emerald Meadow Falls': '翠綠草坡飛瀑', 'Glacial Valley Panorama': '冰川谷地全景', 'Drift Ice Passage': '浮冰水道', 'Caravan in the Rose Desert': '玫瑰沙漠行旅隊伍', 'Sanctuary Through the Siq': '穿過峽谷的聖殿', 'Column of the Ancient Empire': '古帝國石柱', 'Bronze Rider in the Mist': '薄霧中的青銅騎士', 'Portal to Huayna Picchu': '通往瓦伊納比丘的石門', 'Five Blessings': '五福臨門', 'Dune Journey at High Noon': '正午沙丘行旅', 'Spring Blossoms by the Pond': '池畔春櫻', 'Colonnade of Light': '光影石柱迴廊', 'Threshold of the Cloud Citadel': '雲端古城門檻', 'Quiet Morning in Plaza Mayor': '主廣場的靜謐清晨', 'Hillside Monastery in Blue Sky': '藍天下的山坡寺廟', 'Pavilion in the Green Courtyard': '綠茵庭院涼亭', 'Cliffside Town Above the Surf': '浪花之上的懸崖小鎮', 'Harbor Promenade by the Bay': '海灣港畔長堤', 'Stilt Fishermen of the Shallows': '淺灘立柱漁夫', 'Guardian of the Inca Terraces': '印加梯田的守望者', 'Embroidered Traditions': '刺繡傳統服飾', 'Riverside Terraces in Mist': '霧氣中的河畔梯田', 'Carved Window in Golden Stone': '金色石刻窗櫺', 'Street Performers in the Square': '廣場街頭藝人', 'Bronze Stroll in the Park': '公園漫步青銅像', 'Castle Glimpsed Through the Woods': '林間遙望城堡', 'Aerial Tapestry of Rooftops': '交織如織錦的屋頂俯瞰', 'Solitude on the Stormy Headland': '風暴海岬上的孤影', 'Pink Lotus Before the Peaks': '群峰前的粉紅蓮花', 'Golden Steppe Under Cobalt Sky': '鈷藍穹蒼下的金色草原', 'Amber Canopy in First Snow': '初雪中的琥珀樹冠', 'Reflections in the Cypress Swamp': '柏樹沼澤倒影', 'Autumn Tapestry on Still Water': '靜水中的秋日織錦', 'Grizzlies at the Salmon Falls': '鮭魚瀑布前的灰熊', 'Gulls Along the Curved Wall': '弧形石牆旁的海鷗', 'Emerald Amidst the Gold': '金黃林海中的常青樹', 'Blossom Reflected in Jade': '映入翡翠池水的花影', 'Waterfowl in Single File': '列隊滑行的水禽', 'Mist Over the Autumn Ridge': '秋嶺薄霧', 'Crimson Ribbon in the Woods': '林間赤紅花帶', 'Drifting on Rippled Silver': '銀波漣漪上的漂游', 'Tracks Across the Savanna': '草原上的車轍', 'Pink Tide on the Soda Lake': '鹼水湖上的粉紅潮汐', 'Tidal Patterns on Wet Sand': '濕沙上的潮汐紋理', 'Conifers Along the Emerald Shore': '翡翠湖畔的針葉林', 'Sunlit Pastures in Morning Haze': '晨霧中灑滿陽光的牧場', 'Emerald Canopy from Above': '高空俯瞰翠綠樹冠', 'Highland Meadow Under Blue Peaks': '藍峰下的高原草甸', 'Koi Beneath the Jade Surface': '碧波下的錦鯉', 'Antelopes in the Tall Grass': '高草叢中的羚羊', 'Lone Tree in the Mustard Fields': '油菜花田中的孤樹', 'Stillness on the Woodland River': '林間溪流的靜謐', 'Tapestry of Summer Blooms': '夏日繁花織錦', 'Sacred Cone Through the Veil': '雲紗中的神聖山錐', 'Prayer Flags Over Yamdrok Lake': '羊卓雍錯上空的經幡', 'Red Buttes of the High Desert': '高地沙漠的赤紅孤丘', 'Layered Silhouettes at Dawn': '破曉時的層疊剪影', 'Storm Clouds Over the Plateau': '高原上空的風暴雲層', 'Granite Towers Across the Sound': '海灣對岸的花崗岩尖峰', 'Crimson Rose Before Snow Peaks': '雪峰前的深紅玫瑰', 'Snow-Dusted Range Above the Bay': '海灣上方的覆雪山脈', 'Gateway Through the Polar Fjord': '極地峽灣的門戶', 'Sunbeams Through Alpine Ridges': '穿過高山山脊的陽光', 'Craggy Peaks Above Cloud Sea': '雲海之上的嶙峋奇峰', 'Golden Glow Over Canyon Walls': '峽谷岩壁上的金色餘暉', 'Glacial Basin Under Snow Peaks': '雪峰下的冰川盆地', 'Twilight Across Red Rock Gorge': '紅岩峽谷的暮色', 'Rain Curtain Over Distant Hills': '遠山上的雨幕', 'Highland Tarns in Summer Light': '夏日天光下的高原山塘', 'Lone Observer by the Alpine Lake': '高山湖畔的孤獨凝望者', 'Warm Mist in the Canyon Pass': '峽谷隘口的暖霧', 'Stillness Beneath Arid Ridges': '乾旱山脊下的靜謐', 'Broad Horizon of the Range': '綿延山脈的遼闊地平線', 'Mist Merging Sky and Water': '水天相接的薄霧', 'Highland Lake in Golden Grass': '金草環抱的高原湖泊', 'Pale Rainbow Over Open Sea': '開闊海面上的淡虹', 'Caravan Along the Blazing Ridge': '熾熱沙脊上的行旅隊伍', 'Amber Sun Over the Bay': '海灣上方的琥珀夕陽', 'Dune Silhouettes at Dusk': '黃昏時的沙丘剪影', 'Walking the Saffron Sands': '行走於番紅花般的沙地', 'Golden Reeds by Calm Water': '靜水旁的金色蘆葦', 'Evening March Across the Sands': '沙海上的暮色行進', 'Soft Sun Over Still Waters': '靜水上空的柔和夕陽', 'Stone Path Through Green Foliage': '穿過綠葉的石徑', 'Sunlit Cliff Against Azure Sky': '蔚藍天空下的向陽岩壁', 'Blossom Branch at Dusk': '暮色中的花枝', 'Ruins Framed in Golden Light': '金色光影中的古蹟石柱', 'Twin Figures in the Golden Surf': '金色浪花中的雙影', 'Double Arc Amidst Storm Clouds': '風暴雲層間的雙重彩虹', 'Distant Boats in Silver Mist': '銀霧中的遠舟'};
+    const photoLocTcMap = {'QUEENSTOWN, NEW ZEALAND': '皇后鎮，紐西蘭', 'PALMYRA, SYRIA': '帕米拉，敘利亞', 'DINAN, FRANCE': '迪南，法國', 'GREENLAND': '格陵蘭', 'AMAZON RAINFOREST': '亞馬遜雨林', 'ALASKA, UNITED STATES': '阿拉斯加，美國', 'ANTARCTIC PENINSULA, ANTARCTICA': '南極半島，南極洲', 'ATLANTIC COAST, PORTUGAL': '大西洋沿岸，葡萄牙', 'KO YAO, PHANG NGA': '長島縣，泰國攀牙', 'BALI, INDONESIA': '峇里島，印尼', 'LAKE LOUISE, ALBERTA': '路易斯湖，加拿大艾伯塔', 'BANFF, ALBERTA': '班夫，加拿大亞伯達省', 'BEIJING, CHINA': '北京，中國', 'BRETAGNE, FRANCE': '布列塔尼，法國', 'CADDO LAKE, TEXAS': '卡多湖，美國德州', 'CHINCHERO, PERU': '欽切羅，秘魯', 'COTSWOLDS, ENGLAND': '科茨沃爾德，英國', 'DANXIA, GUANGDONG': '丹霞，中國廣東', 'DOURO VALLEY, PORTUGAL': '杜羅河谷，葡萄牙', 'DUNHUANG, GANSU': '敦煌，中國甘肅', 'ERG CHEBBI, MOROCCO': '舍比沙丘，摩洛哥', 'ERHAI LAKE, YUNNAN': '洱海，中國雲南', 'FEZ, MOROCCO': '非斯，摩洛哥', 'FURANO, HOKKAIDO': '富良野，日本北海道', 'GRAND CANYON, ARIZONA': '大峽谷，美國亞利桑那州', 'GUILIN, GUANGXI': '桂林，中國廣西', 'DEEP WATER BAY, HONG KONG': '深水灣，香港', 'REPULSE BAY, HONG KONG': '淺水灣，香港', 'HOHENSCHWANGAU, BAVARIA': '霍恩施萬高，德國巴伐利亞', 'HOKKAIDO, JAPAN': '北海道，日本', 'HUANGSHAN, ANHUI': '黃山，中國安徽', 'ICELAND': '冰島', 'INNER MONGOLIA, CHINA': '內蒙古，中國', 'JIUZHAIGOU, SICHUAN': '九寨溝，中國四川', 'KAMIKOCHI, NAGANO': '上高地，日本長野縣', 'KANAS, XINJIANG': '喀納斯，中國新疆', 'KATMAI, ALASKA': '卡特邁，美國阿拉斯加', 'KOGGALA, SRI LANKA': '科加拉，斯里蘭卡', 'KUNMING, YUNNAN': '昆明，中國雲南', 'SYDNEY, AUSTRALIA': '雪梨，澳洲', 'KYOTO, JAPAN': '京都，日本', 'LADAKH, INDIA': '拉達克，印度', 'LAKE DISTRICT, ENGLAND': '湖區，英國', 'LAKE NAKURU, KENYA': '納庫魯湖，肯亞', 'EAST AFRICA': '東非', 'LEMAIRE CHANNEL, ANTARCTICA': '勒梅爾海峽，南極洲', 'LUOPING, YUNNAN': '羅平，中國雲南', 'MAASAI MARA, KENYA': '馬賽馬拉，肯亞', 'MACHU PICCHU, PERU': '馬丘比丘，秘魯', 'MADRID, SPAIN': '馬德里，西班牙', 'MERZOUGA, MOROCCO': '梅爾祖卡，摩洛哥', 'MONUMENT VALLEY, UTAH': '紀念碑谷，美國猶他州', 'MOUNT FUJI, SHIZUOKA': '富士山，日本靜岡縣', 'NAMTSO, TIBET': '納木錯，中國西藏', 'TIBET, CHINA': '西藏，中國', 'PONT DU GARD, FRANCE': '加爾橋，法國', 'NIAGARA FALLS, ONTARIO': '尼亞加拉瀑布，加拿大安大略省', 'NIKKO, TOCHIGI': '日光，日本栃木縣', 'NORMANDY, FRANCE': '諾曼第，法國', 'PATAGONIA, CHILE': '巴塔哥尼亞，智利', 'PERSEPOLIS, IRAN': '波斯波利斯，伊朗', 'PETRA, JORDAN': '佩特拉，約旦', 'SAHARA DESERT, MOROCCO': '撒哈拉沙漠，摩洛哥', 'DONOSTIA-SAN SEBASTIÁN, SPAIN': '多若斯迪亞，西班牙', 'TAI TAM INTERMEDIATE RESERVOIR, HONG KONG': '大潭中水塘，香港', 'SALAMANCA, SPAIN': '薩拉曼卡，西班牙', 'GRAND CANYON VILLAGE, ARIZONA': '大峽谷村，美國亞利桑那', 'SALAR DE UYUNI, BOLIVIA': '烏尤尼鹽沼，玻利維亞', 'SAN SEBASTIÁN, SPAIN': '聖塞瓦斯蒂安，西班牙', 'SANTIAGO, CHILE': '聖地牙哥，智利', 'SCOTTISH HIGHLANDS, SCOTLAND': '高地，蘇格蘭', 'SELJALANDSFOSS, ICELAND': '塞里雅蘭瀑布，冰島', 'SERENGETI, TANZANIA': '塞倫蓋蒂，坦尚尼亞', 'SHANGRI-LA, YUNNAN': '香格里拉，中國雲南', 'WICKLOW, IRELAND': '威克洛，愛爾蘭', 'LIVERPOOL, UNITED KINGDOM': '利物浦，英國', 'ST. PETERSBURG, RUSSIA': '聖彼得堡，俄羅斯', 'RUSSIA': '俄羅斯', 'TIANSHAN, XINJIANG': '天山，中國新疆', 'TIBETAN PLATEAU, QINGHAI': '青藏高原，中國青海', 'TORRES DEL PAINE, CHILE': '百內國家公園，智利', 'WADI RUM, JORDAN': '瓦迪拉姆，約旦', 'WEST LAKE, ZHEJIANG': '西湖，中國浙江', 'YAMDROK LAKE, TIBET': '羊卓雍錯，中國西藏', 'YANGSHUO, GUANGXI': '陽朔，中國廣西', 'YUNNAN, CHINA': '雲南，中國', 'ZHANGJIAJIE, HUNAN': '張家界，中國湖南'};
+    const photoDescTcMap = {'A pale full moon rising above snow-draped peaks mirrored in calm polar waters.': '蒼白的滿月在覆雪山峰之上緩緩升起，倒映於平靜的極地水域中。', 'A lone penguin standing across a vast snowfield beneath rugged Antarctic mountains.': '一隻孤獨的企鵝佇立在遼闊雪原上，身後是崎嶇的南極群山。', 'A broad weir spilling a uniform veil of water against lush green hills.': '寬闊的堰堤傾瀉出均勻的水簾，襯托著蔥鬱的翠綠山丘。', 'Turquoise river currents curving over a sheer brink into rising mist.': '碧綠的河水漫過陡峭崖緣傾瀉而下，激起陣陣水霧。', 'Hundreds of penguins gathered on a rocky shore facing drifting tabular ice.': '數百隻企鵝聚集在岩岸上，面朝漂流的板狀浮冰。', 'Sculpted azure icebergs resting along a still polar shoreline.': '雕琢般的湛藍冰山靜臥在平靜的極地海岸線上。', 'Mineral-blue travertine pools framed by golden autumn forest slopes.': '礦物藍的鈣華水池掩映在金黃秋林山坡之間。', 'Foaming mountain rapids rushing beneath vibrant autumn foliage.': '泛著白沫的山澗急流在絢麗的秋葉下奔騰而過。', 'Distant volcanic peaks floating above a glassy high-altitude salt pan.': '遠方的火山峰巒彷彿漂浮在如鏡面般的高海拔鹽沼之上。', 'A slender ribbon of glacial water dropping sixty meters into a mossy pool.': '纖細的冰川水流如絲帶般從六十公尺高處墜入青苔水潭。', 'Twin cascades tumbling down volcanic cliffs into a vivid green valley.': '雙道瀑布沿著火山岩壁傾瀉而下，匯入鮮綠的山谷。', 'Broad icefields sweeping across rugged sub-polar ridges.': '廣袤的冰原橫掃崎嶇的亞極地山脊。', 'Broken sea ice stretching quietly across a cold polar strait.': '破碎的海冰在寒冷的極地海峽上靜靜鋪展。', 'Travelers crossing golden sands beneath weathered sandstone cliffs.': '旅人穿行於金色沙地之間，頭頂是風化的砂岩峭壁。', 'Soaring canyon walls framing a sliver of sky along the ancient gorge.': '高聳的峽谷岩壁沿著古老峽谷框出一線天光。', 'A solitary fluted stone pillar standing beneath radiating clouds.': '一根孤立的凹槽石柱矗立在放射狀雲層之下。', 'An equestrian monument silhouetted against an overcast northern sky.': '青銅騎士雕像在陰沉的北方天幕下勾勒出剪影。', 'Inca dry-stone masonry framing the sacred peak above terraced ruins.': '印加乾砌石牆框出梯田遺址上方的神聖山峰。', 'Crimson calligraphy characters floating across glass above distant mountains.': '朱紅書法字體懸浮於玻璃之上，遠方是層疊山巒。', 'A rider perched atop a dromedary against a deep desert sky.': '騎手端坐於單峰駱駝背上，背景是深邃的沙漠天空。', 'Delicate cherry trees and manicured pines reflected in a tranquil garden lake.': '纖細的櫻花樹與修剪雅緻的松木倒映在寧靜的園林湖泊中。', 'Sunbeams filtering through monumental stone pillars of an ancient hall.': '陽光穿透古老大殿宏偉的石柱灑落。', 'Looking through a weathered stone doorway toward the green Andes summit.': '透過風化的石門框望向翠綠的安地斯山峰。', 'Rows of empty red café chairs arranged across sandstone arcades.': '一排排空置的紅色咖啡館座椅整齊排列在砂岩拱廊前。', 'Whitewashed walls and ochre roofs stepped along a high Tibetan slope.': '粉刷雪白的牆壁與赭黃屋頂沿著高聳的藏地山坡層層疊落。', 'Traditional garden architecture nestled within a broad grassy expanse.': '傳統園林建築坐落於開闊的草地之中。', 'Terraced coastal buildings weathering whitecaps along a rocky headland.': '層疊的沿海建築在岩石海岬上迎接著翻湧的白浪。', 'Gentle waves rolling past a stone pier beneath coastal hills.': '輕柔的海浪拍打著石堤，後方是起伏的沿海山丘。', 'Wooden poles rising from clear coastal waters over coral boulders.': '木柱自清澈的海水中升起，立於珊瑚礁石之上。', 'A llama resting serenely on the high slopes overlooking Machu Picchu.': '一隻羊駝在俯瞰馬丘比丘的高坡上安然棲息。', 'Two women in vibrant woven attire seated together in warm daylight.': '兩位身穿鮮豔織錦傳統服飾的女子在溫暖日光下並肩而坐。', 'Stone embankments and hillside dwellings reflected in quiet waters.': '石砌堤岸與山坡民居倒映在靜謐的水面上。', 'Sunlight grazing ancient relief carvings around a recessed stone aperture.': '陽光掠過凹陷石窗周圍古老的浮雕紋飾。', 'Acrobats entertaining an afternoon crowd on a European cobblestone plaza.': '街頭雜技藝人在歐洲鵝卵石廣場上為午後人群帶來表演。', 'A life-sized pedestrian sculpture standing quietly along a tree-lined path.': '一座等身大小的步行者雕塑靜靜立於林蔭小徑旁。', 'Pale turrets rising softly through a green archway of summer foliage.': '淡雅的塔樓在夏日枝葉交織的綠意拱門中若隱若現。', 'Warm sunlit facades packed densely across an old hillside quarter.': '溫暖陽光灑滿古老山坡街區密集相連的建築立面。', 'A lone figure seated on dark coastal rocks surrounded by churning surf.': '孤獨的身影坐在深色海岸礁石上，四周是翻騰的浪花。', 'Blooming lotus buds rising above broad green leaves against distant karst hills.': '綻放的蓮花花蕾在寬闊荷葉間升起，遠方是喀斯特山丘。', 'Wind-swept amber grasslands stretching beneath deep blue high-altitude clouds.': '微風吹拂的琥珀色草原在深藍的高海拔雲層下無邊延伸。', 'Golden larch trees glowing against a frosted mountainside.': '金黃的落葉松在覆霜的山坡襯托下閃耀光芒。', 'Slender russet trunks standing upright in mirror-still woodland waters.': '纖細的紅褐色樹幹挺立在如鏡面般平靜的林間水域中。', 'Crimson and ochre hillside foliage mirrored cleanly in a quiet mountain pond.': '赤紅與赭黃的山坡秋葉清晰倒映在靜謐的山塘之中。', 'Brown bears wading into rushing river rapids during the autumn run.': '棕熊在秋季洄游期間涉入湍急的河道急流中。', 'A row of white seagulls perched neatly along a lakeside stone parapet.': '一排白色海鷗整齊棲息在湖畔的石砌矮牆上。', 'A solitary evergreen standing tall inside a sea of autumn birch foliage.': '一棵孤立的常青樹挺拔矗立在金秋白樺林海之中。', 'A flowering pink cherry tree illuminating a tranquil green woodland pool.': '盛開的粉紅櫻花樹點亮了寧靜翠綠的林間水潭。', 'A line of ducks gliding across sunlit ripples on a calm river.': '一列水鴨在平靜河面灑滿陽光的漣漪上滑行。', 'Low clouds drifting across distant forested hills touched with fall color.': '低垂的雲霧掠過染上秋色的遠方林丘。', 'A vivid band of red wildflowers blooming along a lush forest floor.': '一條鮮豔的紅色野花帶沿著茂密的林地地面盛開。', 'Waterfowl floating gently across metallic lake ripples in quiet morning light.': '靜謐晨光中，水禽在泛著金屬光澤的湖面漣漪上輕輕漂浮。', 'Twin wheel ruts leading toward distant silhouettes on the open plains.': '雙道車轍延伸向開闊平原上遠方的剪影。', 'Thousands of flamingos gathering across shallow alkaline waters in soft mist.': '數千隻紅鶴在柔和薄霧中的淺灘鹼水湖面上聚集。', 'Receding ocean waves carving silver ribbons along a monochrome shore.': '退去的海浪在單色海岸上刻畫出銀白色的波紋絲帶。', 'Dense evergreen trees mirrored in the still green edge of a highland lake.': '茂密的常青樹倒映在高原湖泊平靜翠綠的水岸邊緣。', 'Winding meadow paths rolling through lush green hills under soft mist.': '蜿蜒的草甸小徑在柔和薄霧下穿過蔥鬱的翠綠山丘。', 'Patches of sunlight illuminating undulating forested ridges across a wide valley.': '斑駁陽光灑落遼闊山谷中起伏的森林山脊。', 'Expansive green grasslands stretching toward mist-veiled blue mountain slopes.': '廣闊的綠色草地向著薄霧籠罩的藍色山坡延伸。', 'Vibrant orange and white carp gliding through a sunlit garden pond.': '鮮豔的橙白錦鯉在灑滿陽光的園林池塘中游弋。', 'Two gazelles pausing alertly amidst dry golden woodland scrub.': '兩隻瞪羚在乾燥金黃的林地灌木叢中警覺駐足。', 'A tall green tree rising from a sea of bright yellow blossoms under clear skies.': '晴朗天空下，一棵高大的綠樹從明亮的金黃花海中挺立而出。', 'Overhanging green boughs mirrored cleanly in dark, glass-calm river waters.': '垂落的翠綠枝椏在如玻璃般平靜的深色河水中清晰倒影。', 'Magenta, coral, and golden flowers woven together in a sunlit garden border.': '洋紅、珊瑚色與金黃花朵在灑滿陽光的庭院花壇中交織。', 'A symmetrical volcanic peak emerging faintly above a sea of morning clouds.': '對稱的火山錐峰在晨雲之海上方隱約浮現。', 'Colorful Tibetan prayer flags fluttering above turquoise highland waters.': '五彩藏族經幡在碧綠的高原湖水上迎風飄揚。', 'Weathered sandstone mesas stretching across a vast ochre horizon.': '風化的砂岩台地在遼闊的赭色地平線上綿延。', 'Blue mountain ridges fading softly into warm amber twilight skies.': '藍色的山脊在溫暖琥珀色的暮光天幕中柔和漸隱。', 'Dramatic slate clouds sweeping above a golden high-altitude basin.': '充滿戲劇張力的青灰雲層掠過金黃的高海拔盆地。', 'Jagged Patagonian peaks rising beyond cold blue fjord waters.': '鋸齒般的巴塔哥尼亞山峰在冰冷湛藍的峽灣水域後方崛起。', 'A single red blossom blooming against distant white-capped ridges and cobalt sky.': '一朵深紅花朵在遠方積雪山脊與鈷藍天空襯托下綻放。', 'Crisp white mountain flanks mirrored across a tranquil sub-arctic inlet.': '潔白的山坡倒映在寧靜的亞北極海灣之中。', 'Steep snow-streaked cliffs framing a narrow glacial channel.': '陡峭的積雪岩壁夾峙出一條狹窄的冰川水道。', 'Slanted light piercing deep valleys across rugged mountain folds.': '斜射的光線穿過崎嶇山褶，照亮深邃山谷。', 'Sharp rocky summits rising through drifting morning clouds from an elevated vantage.': '從高處俯瞰，尖銳的岩峰穿過漂浮的晨雲升起。', 'Warm late light igniting stratified sandstone ridges and deep gorges.': '溫暖的傍晚光線點亮層疊的砂岩山脊與深邃峽谷。', 'Milky turquoise waters nestled beneath steep rocky walls and snowfields.': '乳碧色的湖水靜臥在陡峭岩壁與雪原之下。', 'Violet shadows and warm amber cliffs stretching along a winding desert canyon.': '紫羅蘭色陰影與溫暖琥珀色岩壁沿著蜿蜒的沙漠峽谷延伸。', 'Heavy storm clouds trailing showers across low coastal ridges and dark water.': '厚重的風暴雲層在低矮的沿海山脊與深色水面上拖曳陣雨。', 'Small mountain lakes dotting green upland terrain under soft daylight.': '柔和日光下，小型高山湖泊點綴在翠綠的高地地形中。', 'A solitary figure standing beside still sapphire waters beneath clear mountain skies.': '晴朗山空下，孤獨的身影立於平靜的湛藍湖水旁。', 'Soft golden haze drifting between steep rocky slopes and autumn foliage.': '柔和的金色薄霧在陡峭岩坡與秋葉之間飄盪。', 'Barren mountain slopes reflected calmly in deep blue alpine waters.': '荒蕪的山坡平靜倒映在深藍的高山湖水中。', 'A sweeping mountain chain rising across a calm valley floor under pale skies.': '淡雅天幕下，連綿的山脈自平靜的谷底升起。', 'A quiet expanse where pale fog softens distant shorelines into silver light.': '蒼白的霧氣將遠方海岸線柔化成銀色光影的靜謐天地。', 'Deep blue water bordered by sun-warmed slopes beneath crisp mountain air.': '清冽山風下，深藍湖水與被陽光暖照的山坡相依。', 'A faint arc of light descending toward dark ocean swells beneath scattered clouds.': '散雲之下，一道微弱的光弧向著深暗的海浪傾瀉而下。', 'Camels silhouetted along a crest of sand against a fiery sunset sky.': '駱駝在熾熱的落日天幕下沿著沙脊勾勒出剪影。', 'A low sun dipping behind dark headlands, casting a shimmering path across water.': '低垂的夕陽沉入深色海岬後方，在水面上投射出閃爍光徑。', 'Camels crossing sunlit sand ridges as evening shadows lengthen across the desert.': '暮色拉長沙漠中的影子時，駱駝正穿行於灑滿陽光的沙脊之間。', 'A solitary traveler ascending bright orange dunes under late afternoon light.': '午末光線下，孤獨的旅人正攀登明亮的橙色沙丘。', 'Warm dusk light glinting across quiet marshland and gentle reflections.': '溫暖的暮光在寧靜的沼澤與柔和倒影上閃爍。', 'A line of camels moving steadily in silhouette against fading twilight.': '在漸逝的暮色中，一列駱駝以剪影姿態穩步前行。', 'A hazy golden disc hovering above a tranquil mirror-like lake.': '朦朧的金色圓日懸浮在如鏡面般寧靜的湖泊上方。', 'A quiet garden walkway bordered by lush greenery and dappled light.': '被繁茂綠意與斑駁光影環繞的寧靜庭園小徑。', 'Warm light catching a sheer rock face beneath an unbroken blue sky.': '無垠藍天下，暖光照亮陡峭的岩壁。', 'Delicate flowering branches silhouetted gently against twilight water.': '纖細的花枝在暮色水面上輕柔勾勒出輪廓。', 'Ancient stone columns bathed in warm sunset glow against evening clouds.': '晚霞雲層下，古老石柱沐浴在溫暖的夕陽餘暉中。', 'Two silhouettes standing in glowing shallow waves beneath a low sun.': '低垂夕陽下，兩道剪影立於閃耀著光芒的淺灘浪花中。', 'Vivid bands of rainbow light curving over dark evening clouds.': '鮮明的彩虹光帶在深沉的晚雲之上劃出弧線。', 'Small vessels resting quietly on calm water beneath overhanging boughs.': '垂落枝椏下，小船在平靜水面上靜靜停泊。'};
+
+    function getPhotoTitle(photo, lang) {
+      if (!photo) return '';
+      if (lang === 'en') return photo.title || '';
+      return convertTextLang(photoTitleTcMap[photo.title] || photo.title || '', lang);
+    }
+    function getPhotoLocation(photo, lang) {
+      if (!photo) return '';
+      if (lang === 'en') return photo.location || '';
+      return convertTextLang(photoLocTcMap[photo.location] || photo.location || '', lang);
+    }
+    function getPhotoDescription(photo, lang) {
+      if (!photo) return '';
+      const raw = (photo.description && (photo.description[lang] || photo.description.en)) || '';
+      if (lang === 'en') return raw;
+      const tcVal = photoDescTcMap[photo.description?.en] || raw;
+      return convertTextLang(tcVal, lang);
+    }
+
+    const BASE_URL = 'https://noreg714.github.io/my-photo-album/images/';
+    const PHOTO_SPECS = [
+      ['Cascades', 'cascades', [
+        ['Moonlit Glacier Ridge', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W'],
+        ['Solitary Gentoo on Ice', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W'],
+        ['Curtain of White Water', 'TAI TAM INTERMEDIATE RESERVOIR, HONG KONG', '22.2535° N, 114.2165° E'],
+        ['Emerald Horseshoe Plunge', 'NIAGARA FALLS, ONTARIO', '43.0799° N, 79.0747° W'],
+        ['Penguin Colony by the Icebergs', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W'],
+        ['Blue Ice Horizon', 'TORRES DEL PAINE, CHILE', '50.9423° S, 73.4068° W'],
+        ['Autumn Terraces of Turquoise', 'JIUZHAIGOU, SICHUAN', '33.2600° N, 103.9186° E'],
+        ['Sylvan Torrent in Gold', 'JIUZHAIGOU, SICHUAN', '33.2600° N, 103.9186° E'],
+        ['Mirror of the Salt Flats', 'GRAND CANYON VILLAGE, ARIZONA', '36.0544° N, 112.1401° W'],
+        ['Veil Over the Basalt Cliff', 'SELJALANDSFOSS, ICELAND', '63.6156° N, 19.9886° W'],
+        ['Emerald Meadow Falls', 'SELJALANDSFOSS, ICELAND', '63.6156° N, 19.9886° W'],
+        ['Glacial Valley Panorama', 'GREENLAND', '69.2169° N, 51.1008° W'],
+        ['Drift Ice Passage', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W']
+      ]],
+      ['Culture', 'culture', [
+        ['Caravan in the Rose Desert', 'WADI RUM, JORDAN', '29.5765° N, 35.4211° E'],
+        ['Sanctuary Through the Siq', 'PETRA, JORDAN', '30.3285° N, 35.4444° E'],
+        ['Column of the Ancient Empire', 'PERSEPOLIS, IRAN', '29.9352° N, 52.8914° E'],
+        ['Bronze Rider in the Mist', 'LIVERPOOL, UNITED KINGDOM', '53.4106° N, 2.9779° W'],
+        ['Portal to Huayna Picchu', 'MACHU PICCHU, PERU', '13.1631° S, 72.5450° W'],
+        ['Five Blessings', 'DEEP WATER BAY, HONG KONG', '22.2484° N, 114.1799° E'],
+        ['Dune Journey at High Noon', 'PALMYRA, SYRIA', '34.5608° N, 38.2672° E'],
+        ['Spring Blossoms by the Pond', 'KYOTO, JAPAN', '35.0116° N, 135.7681° E'],
+        ['Colonnade of Light', 'MADRID, SPAIN', '40.4168° N, 3.7038° W'],
+        ['Threshold of the Cloud Citadel', 'MACHU PICCHU, PERU', '13.1631° S, 72.5450° W'],
+        ['Quiet Morning in Plaza Mayor', 'SALAMANCA, SPAIN', '40.9650° N, 5.6641° W'],
+        ['Hillside Monastery in Blue Sky', 'TIBET, CHINA', '29.6500° N, 91.1000° E'],
+        ['Pavilion in the Green Courtyard', 'PONT DU GARD, FRANCE', '43.9475° N, 4.5356° E'],
+        ['Cliffside Town Above the Surf', 'SAN SEBASTIÁN, SPAIN', '43.3183° N, 1.9812° W'],
+        ['Harbor Promenade by the Bay', 'SAN SEBASTIÁN, SPAIN', '43.3183° N, 1.9812° W'],
+        ['Stilt Fishermen of the Shallows', 'KOGGALA, SRI LANKA', '5.9875° N, 80.3264° E'],
+        ['Guardian of the Inca Terraces', 'MACHU PICCHU, PERU', '13.1631° S, 72.5450° W'],
+        ['Embroidered Traditions', 'CHINCHERO, PERU', '13.3917° S, 72.0478° W'],
+        ['Riverside Terraces in Mist', 'DOURO VALLEY, PORTUGAL', '41.1621° N, 7.7885° W'],
+        ['Carved Window in Golden Stone', 'PERSEPOLIS, IRAN', '29.9352° N, 52.8914° E'],
+        ['Street Performers in the Square', 'MADRID, SPAIN', '40.4155° N, 3.7074° W'],
+        ['Bronze Stroll in the Park', 'SANTIAGO, CHILE', '33.4489° S, 70.6693° W'],
+        ['Castle Glimpsed Through the Woods', 'HOHENSCHWANGAU, BAVARIA', '47.5576° N, 10.7498° E'],
+        ['Aerial Tapestry of Rooftops', 'FEZ, MOROCCO', '34.0617° N, 4.9778° W']
+      ]],
+      ['Forests', 'forests', [
+        ['Solitude on the Stormy Headland', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W'],
+        ['Pink Lotus Before the Peaks', 'YANGSHUO, GUANGXI', '24.7784° N, 110.4966° E'],
+        ['Golden Steppe Under Cobalt Sky', 'INNER MONGOLIA, CHINA', '49.2122° N, 119.7658° E'],
+        ['Amber Canopy in First Snow', 'KANAS, XINJIANG', '48.7200° N, 87.0189° E'],
+        ['Reflections in the Cypress Swamp', 'CADDO LAKE, TEXAS', '32.6832° N, 94.1227° W'],
+        ['Autumn Tapestry on Still Water', 'KAMIKOCHI, NAGANO', '36.2489° N, 137.6347° E'],
+        ['Grizzlies at the Salmon Falls', 'KATMAI, ALASKA', '58.5553° N, 155.7867° W'],
+        ['Gulls Along the Curved Wall', 'SYDNEY, AUSTRALIA', '33.8688° S, 151.2093° E'],
+        ['Emerald Amidst the Gold', 'HOKKAIDO, JAPAN', '43.5917° N, 142.4675° E'],
+        ['Blossom Reflected in Jade', 'KYOTO, JAPAN', '35.0116° N, 135.7681° E'],
+        ['Waterfowl in Single File', 'KAMIKOCHI, NAGANO', '36.2489° N, 137.6347° E'],
+        ['Mist Over the Autumn Ridge', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W'],
+        ['Crimson Ribbon in the Woods', 'HOKKAIDO, JAPAN', '43.5917° N, 142.4675° E'],
+        ['Drifting on Rippled Silver', 'ANTARCTIC PENINSULA, ANTARCTICA', '64.8250° S, 62.6167° W'],
+        ['Tracks Across the Savanna', 'MAASAI MARA, KENYA', '1.4061° S, 35.0086° E'],
+        ['Pink Tide on the Soda Lake', 'EAST AFRICA', '0.3667° S, 36.0833° E'],
+        ['Tidal Patterns on Wet Sand', 'NORMANDY, FRANCE', '49.4144° N, 0.8322° W'],
+        ['Conifers Along the Emerald Shore', 'QUEENSTOWN, NEW ZEALAND', '45.0312° S, 168.6626° E'],
+        ['Sunlit Pastures in Morning Haze', 'COTSWOLDS, ENGLAND', '51.8330° N, 1.8433° W'],
+        ['Emerald Canopy from Above', 'YUNNAN, CHINA', '25.0453° N, 102.7097° E'],
+        ['Highland Meadow Under Blue Peaks', 'SHANGRI-LA, YUNNAN', '27.8269° N, 99.7065° E'],
+        ['Koi Beneath the Jade Surface', 'KYOTO, JAPAN', '35.0116° N, 135.7681° E'],
+        ['Antelopes in the Tall Grass', 'EAST AFRICA', '2.3333° S, 34.8333° E'],
+        ['Lone Tree in the Mustard Fields', 'LUOPING, YUNNAN', '24.8842° N, 104.3086° E'],
+        ['Stillness on the Woodland River', 'AMAZON RAINFOREST', '3.4653° S, 62.2159° W'],
+        ['Tapestry of Summer Blooms', 'WICKLOW, IRELAND', '52.9808° N, 6.0446° W']
+      ]],
+      ['Mountains', 'mountains', [
+        ['Sacred Cone Through the Veil', 'RUSSIA', '55.7558° N, 37.6173° E'],
+        ['Prayer Flags Over Yamdrok Lake', 'YAMDROK LAKE, TIBET', '28.9333° N, 90.7167° E'],
+        ['Red Buttes of the High Desert', 'MONUMENT VALLEY, UTAH', '36.9980° N, 110.0985° W'],
+        ['Layered Silhouettes at Dawn', 'HUANGSHAN, ANHUI', '30.1375° N, 118.1650° E'],
+        ['Storm Clouds Over the Plateau', 'TORRES DEL PAINE, CHILE', '50.9423° S, 73.4068° W'],
+        ['Granite Towers Across the Sound', 'TORRES DEL PAINE, CHILE', '50.9423° S, 73.4068° W'],
+        ['Crimson Rose Before Snow Peaks', 'TIBET, CHINA', '29.6500° N, 91.1000° E'],
+        ['Snow-Dusted Range Above the Bay', 'ALASKA, UNITED STATES', '60.7746° N, 148.6869° W'],
+        ['Gateway Through the Polar Fjord', 'LEMAIRE CHANNEL, ANTARCTICA', '65.0833° S, 63.9500° W'],
+        ['Sunbeams Through Alpine Ridges', 'TIBET, CHINA', '29.6500° N, 91.1000° E'],
+        ['Craggy Peaks Above Cloud Sea', 'TIBET, CHINA', '29.6500° N, 91.1000° E'],
+        ['Golden Glow Over Canyon Walls', 'GRAND CANYON, ARIZONA', '36.0544° N, 112.1401° W'],
+        ['Glacial Basin Under Snow Peaks', 'LAKE LOUISE, ALBERTA', '51.4254° N, 116.1773° W'],
+        ['Twilight Across Red Rock Gorge', 'GRAND CANYON, ARIZONA', '36.0544° N, 112.1401° W'],
+        ['Rain Curtain Over Distant Hills', 'QUEENSTOWN, NEW ZEALAND', '45.0312° S, 168.6626° E'],
+        ['Highland Tarns in Summer Light', 'LAKE DISTRICT, ENGLAND', '54.4609° N, 3.0886° W'],
+        ['Lone Observer by the Alpine Lake', 'EAST AFRICA', '2.3333° S, 34.8333° E'],
+        ['Warm Mist in the Canyon Pass', 'HUANGSHAN, ANHUI', '30.1375° N, 118.1650° E'],
+        ['Stillness Beneath Arid Ridges', 'TIBET, CHINA', '29.6500° N, 91.1000° E'],
+        ['Broad Horizon of the Range', 'TIANSHAN, XINJIANG', '42.0000° N, 81.0000° E'],
+        ['Mist Merging Sky and Water', 'ERHAI LAKE, YUNNAN', '25.7867° N, 100.1847° E'],
+        ['Highland Lake in Golden Grass', 'NAMTSO, TIBET', '30.7333° N, 90.5667° E']
+      ]],
+      ['Sunsets', 'sunsets', [
+        ['Pale Rainbow Over Open Sea', 'RUSSIA', '55.7558° N, 37.6173° E'],
+        ['Caravan Along the Blazing Ridge', 'MERZOUGA, MOROCCO', '31.0801° N, 4.0133° W'],
+        ['Amber Sun Over the Bay', 'DONOSTIA-SAN SEBASTIÁN, SPAIN', '43.3183° N, 1.9812° W'],
+        ['Dune Silhouettes at Dusk', 'ERG CHEBBI, MOROCCO', '31.1494° N, 3.9756° W'],
+        ['Walking the Saffron Sands', 'ERG CHEBBI, MOROCCO', '31.1494° N, 3.9756° W'],
+        ['Golden Reeds by Calm Water', 'AMAZON RAINFOREST', '3.4653° S, 62.2159° W'],
+        ['Evening March Across the Sands', 'SAHARA DESERT, MOROCCO', '31.0801° N, 4.0133° W'],
+        ['Soft Sun Over Still Waters', 'WEST LAKE, ZHEJIANG', '30.2424° N, 120.1500° E'],
+        ['Stone Path Through Green Foliage', 'DINAN, FRANCE', '48.4547° N, 2.0497° W'],
+        ['Sunlit Cliff Against Azure Sky', 'DANXIA, GUANGDONG', '25.0200° N, 113.7333° E'],
+        ['Blossom Branch at Dusk', 'ERHAI LAKE, YUNNAN', '25.7867° N, 100.1847° E'],
+        ['Ruins Framed in Golden Light', 'PERSEPOLIS, IRAN', '29.9352° N, 52.8914° E'],
+        ['Twin Figures in the Golden Surf', 'KO YAO, PHANG NGA', '8.1117° N, 98.5908° E'],
+        ['Double Arc Amidst Storm Clouds', 'ICELAND', '64.9631° N, 19.0208° W'],
+        ['Distant Boats in Silver Mist', 'GUILIN, GUANGXI', '25.2736° N, 110.2900° E']
+      ]]
+    ];
+
+    const CATEGORY_LABELS = {
+      cascades: { en: 'Cascades', tc: '飛瀑流泉', sc: '飞瀑流泉' },
+      culture: { en: 'Culture', tc: '人文印記', sc: '人文印记' },
+      forests: { en: 'Forests', tc: '森林秘境', sc: '森林秘境' },
+      mountains: { en: 'Mountains', tc: '山川湖泊', sc: '山川湖泊' },
+      sunsets: { en: 'Sunsets', tc: '日落餘暉', sc: '日落余晖' }
+    };
+
+    const descToTitleLookup = Object.fromEntries(
+      Object.keys(photoDescTcMap).map((enDesc, i) => [enDesc, Object.keys(photoTitleTcMap)[i]])
+    );
+
+    function buildPhotos() {
+      const list = [];
+      let id = 1;
+      for (const [folder, catId, items] of PHOTO_SPECS) {
+        items.forEach(([title, loc, coords], idx) => {
+          const enDesc = Object.keys(photoDescTcMap).find(d => photoTitleTcMap[title] && descToTitleLookup[d] === title)
+            || `${title} — archival study from the MaxMa Collection.`;
+          list.push({
+            id: id++,
+            title,
+            vol: CATEGORY_LABELS[catId] || { en: folder, tc: folder, sc: folder },
+            categoryId: catId,
+            location: loc,
+            coords,
+            description: { en: enDesc, tc: enDesc, sc: enDesc },
+            url: `${BASE_URL}${folder}-${idx + 1}.webp`
+          });
+        });
+      }
+      return list;
+    }
+
+    function galleryApp() {
+      return {
+        viewMode: 'standard',
+        gridCols: 3,
+        viewportWidth: window.innerWidth,
+        activeCategory: 'all',
+        lightboxOpen: false,
+        currentPhotoIndex: 0,
+        currentPhoto: null,
+        currentLang: 'en',
+        loadProgress: 12,
+        galleryReady: false,
+        touchStartX: 0,
+        touchStartY: 0,
+        swipeOffsetX: 0,
+        isSwiping: false,
+        floraMetrics: {
+          gridCols: 7, gridRows: 7, floraCount: 49,
+          desktop: { colSpacing: 450, rowSpacing: 460, scale: 1, driftSpeedX: 0.09, driftSpeedY: 0.07, driftBoost: 1, damping: 0.93 },
+          mobile: { breakpoint: 640, colSpacing: 195, rowSpacing: 205, scale: 0.54, driftSpeedX: 0.09, driftSpeedY: 0.07, driftBoost: 1.15, damping: 0.945 },
+          interaction: { dragFactor: 0.92, wheelFactor: 0.22, maxWheelVel: 42 },
+          sizePresets: {
+            tall: { w: 232, h: 318 }, landscape: { w: 274, h: 180 },
+            square: { w: 222, h: 222 }, compact: { w: 224, h: 176 }, wide: { w: 308, h: 174 }
+          }
+        },
+        categories: [
+          { id: 'all', label: { en: 'All', tc: '全部', sc: '全部' } },
+          { id: 'mountains', label: { en: 'Mountains', tc: '山川湖泊', sc: '山川湖泊' } },
+          { id: 'sunsets', label: { en: 'Sunsets', tc: '日落餘暉', sc: '日落余晖' } },
+          { id: 'culture', label: { en: 'Culture', tc: '人文印記', sc: '人文印记' } },
+          { id: 'forests', label: { en: 'Forests', tc: '森林秘境', sc: '森林秘境' } },
+          { id: 'cascades', label: { en: 'Cascades', tc: '飛瀑流泉', sc: '飞瀑流泉' } }
+        ],
+        photos: buildPhotos(),
+        get filteredPhotos() {
+          if (this.activeCategory === 'all') return this.photos;
+          return this.photos.filter(p => p.categoryId === this.activeCategory);
+        },
+        get effectiveCols() {
+          if (this.viewportWidth <= 480) return 1;
+          if (this.viewportWidth <= 768) return 2;
+          return this.gridCols;
+        },
+        get masonryColumns() {
+          const colsCount = this.effectiveCols;
+          const cols = Array.from({ length: colsCount }, () => []);
+          this.filteredPhotos.forEach((p, i) => cols[i % colsCount].push(p));
+          return cols;
+        },
+        setFloraFullscreen(isOpen) {
+          const wrap = document.getElementById('flora-frame-wrap');
+          const active = Boolean(isOpen) && this.viewMode === 'flora';
+          document.body.classList.toggle('flora-lightbox-fullscreen', active);
+          if (wrap) wrap.classList.toggle('is-fullscreen', active);
+        },
+        syncFloraMetrics(iframe) {
+          try { iframe.contentWindow?.postMessage({ type: 'FLORA_METRICS_SYNC', metrics: this.floraMetrics }, '*'); } catch (e) {}
+        },
+        syncFloraTheme(iframe) {
+          const isLight = document.documentElement.classList.contains('light');
+          const themeBg = isLight ? '#f7f7f7' : '#0d0d0d';
+          try { iframe.contentWindow?.postMessage({ type: 'FLORA_THEME_SYNC', theme: isLight ? 'light' : 'dark', isLight, bg: themeBg }, '*'); } catch (e) {}
+        },
+        applyFloraEmbedStyle(iframe) {
+          try {
+            const isLight = document.documentElement.classList.contains('light');
+            const themeBg = isLight ? '#f7f7f7' : '#0d0d0d';
+            const doc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (!doc || !doc.head || !doc.body) return;
+            doc.documentElement.classList.toggle('light', isLight);
+            doc.body.classList.toggle('light-mode', isLight);
+            let style = doc.getElementById('flora-embed-override');
+            if (!style) { style = doc.createElement('style'); style.id = 'flora-embed-override'; doc.head.appendChild(style); }
+            style.textContent = `
+              #site-header, header.glass-nav, #mobile-menu, #hoverTooltip { display: none !important; }
+              html, body, #galleryViewport { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; background: ${themeBg} !important; }
+            `;
+          } catch (e) {}
+        },
+        onFloraIframeLoad(iframe) {
+          if (!iframe) return;
+          this.syncFloraMetrics(iframe);
+          this.syncFloraTheme(iframe);
+          this.applyFloraEmbedStyle(iframe);
+        },
+        initApp() {
+          this.currentLang = currentLang;
+          this.loadProgress = 100;
+          this.galleryReady = true;
+
+          window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'FLORA_LIGHTBOX_STATE') this.setFloraFullscreen(Boolean(data.isOpen));
+            if (data.type === 'FLORA_READY') {
+              const iframe = document.getElementById('flora-iframe');
+              if (iframe) this.onFloraIframeLoad(iframe);
+            }
+          });
+
+          window.addEventListener('language-changed', (e) => {
+            this.currentLang = e.detail.lang;
+            this.$nextTick(() => { try { lucide.createIcons(); } catch (e) {} });
+          });
+
+          window.addEventListener('resize', () => {
+            this.viewportWidth = window.innerWidth;
+            try { lucide.createIcons(); } catch (e) {}
+          });
+
+          this.$watch('viewMode', (mode) => {
+            document.body.style.overflow = mode === 'flora' ? 'hidden' : '';
+            if (mode !== 'flora') this.setFloraFullscreen(false);
+            if (mode === 'standard') window.scrollTo({ top: 0, behavior: 'instant' });
+            this.$nextTick(() => {
+              try { lucide.createIcons(); } catch (e) {}
+              if (mode === 'flora') {
+                const iframe = document.getElementById('flora-iframe');
+                if (iframe) {
+                  requestAnimationFrame(() => {
+                    this.onFloraIframeLoad(iframe);
+                    try { iframe.contentWindow?.postMessage({ type: 'FLORA_RESUME' }, '*'); } catch (e) {}
+                  });
+                }
+              }
+            });
+          });
+
+          this.$watch('activeCategory', () => {
+            this.$nextTick(() => { try { lucide.createIcons(); } catch (e) {} });
+          });
+
+          this.$nextTick(() => { try { lucide.createIcons(); } catch (e) {} });
+        },
+        openLightbox(photo) {
+          this.currentPhoto = photo;
+          this.currentPhotoIndex = this.filteredPhotos.findIndex(p => p.id === photo.id);
+          this.swipeOffsetX = 0;
+          this.isSwiping = false;
+          this.lightboxOpen = true;
+          document.body.style.overflow = 'hidden';
+          this.$nextTick(() => { try { lucide.createIcons(); } catch (e) {} });
+        },
+        closeLightbox() {
+          this.lightboxOpen = false;
+          this.swipeOffsetX = 0;
+          this.isSwiping = false;
+          document.body.style.overflow = this.viewMode === 'flora' ? 'hidden' : 'auto';
+        },
+        nextPhoto() {
+          if (!this.filteredPhotos.length) return;
+          this.currentPhotoIndex = (this.currentPhotoIndex + 1) % this.filteredPhotos.length;
+          this.currentPhoto = this.filteredPhotos[this.currentPhotoIndex];
+        },
+        prevPhoto() {
+          if (!this.filteredPhotos.length) return;
+          this.currentPhotoIndex = (this.currentPhotoIndex - 1 + this.filteredPhotos.length) % this.filteredPhotos.length;
+          this.currentPhoto = this.filteredPhotos[this.currentPhotoIndex];
+        },
+        onLightboxTouchStart(e) {
+          if (!e.touches || e.touches.length !== 1) return;
+          this.touchStartX = e.touches[0].clientX;
+          this.touchStartY = e.touches[0].clientY;
+          this.swipeOffsetX = 0;
+          this.isSwiping = true;
+        },
+        onLightboxTouchMove(e) {
+          if (!this.isSwiping || !e.touches || e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - this.touchStartX;
+          const dy = e.touches[0].clientY - this.touchStartY;
+          if (Math.abs(dx) > Math.abs(dy)) {
+            this.swipeOffsetX = Math.max(-120, Math.min(120, dx * 0.6));
+          }
+        },
+        onLightboxTouchEnd(e) {
+          if (!this.isSwiping) return;
+          const changedTouch = e.changedTouches && e.changedTouches[0];
+          const dx = changedTouch ? changedTouch.clientX - this.touchStartX : this.swipeOffsetX;
+          const dy = changedTouch ? changedTouch.clientY - this.touchStartY : 0;
+          this.isSwiping = false;
+          this.swipeOffsetX = 0;
+
+          if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) this.nextPhoto();
+            else this.prevPhoto();
+          }
+        }
+      }
+    }
+
+    function toggleTheme() {
+      const htmlElement = document.documentElement;
+      const sunIcon = document.getElementById('sun-icon');
+      const moonIcon = document.getElementById('moon-icon');
+      const mobThemeDark = document.getElementById('mob-theme-dark');
+      const mobThemeLight = document.getElementById('mob-theme-light');
+
+      htmlElement.classList.toggle('light');
+      const isLight = htmlElement.classList.contains('light');
+
+      if (sunIcon && moonIcon) {
+        sunIcon.classList.toggle('hidden', !isLight);
+        sunIcon.classList.toggle('block', isLight);
+        moonIcon.classList.toggle('hidden', isLight);
+        moonIcon.classList.toggle('block', !isLight);
+      }
+      if (mobThemeDark && mobThemeLight) {
+        mobThemeDark.classList.toggle('hidden', isLight);
+        mobThemeLight.classList.toggle('hidden', !isLight);
+      }
+
+      const floraIframe = document.getElementById('flora-iframe');
+      if (floraIframe) {
+        try {
+          floraIframe.contentWindow?.postMessage({
+            type: 'FLORA_THEME_SYNC',
+            theme: isLight ? 'light' : 'dark',
+            isLight,
+            bg: isLight ? '#f7f7f7' : '#0d0d0d'
+          }, '*');
+        } catch (e) {}
+      }
+      try { lucide.createIcons(); } catch (e) {}
+    }
+
+    function toggleMobileMenu() {
+      const m = document.getElementById('mobile-menu');
+      const menuIcon = document.getElementById('menu-icon');
+      const closeIcon = document.getElementById('close-icon');
+      const open = m.classList.contains('opacity-100');
+
+      m.classList.toggle('opacity-100', !open);
+      m.classList.toggle('pointer-events-auto', !open);
+      m.classList.toggle('opacity-0', open);
+      m.classList.toggle('pointer-events-none', open);
+      document.body.classList.toggle('mobile-menu-open', !open);
+
+      if (menuIcon && closeIcon) {
+        menuIcon.classList.toggle('hidden', !open);
+        menuIcon.classList.toggle('block', open);
+        closeIcon.classList.toggle('hidden', open);
+        closeIcon.classList.toggle('block', !open);
+      }
+      try { lucide.createIcons(); } catch (e) {}
+    }
+
+    const translations = {
+      en: {
+        'brand-name': 'MaxMa Collection',
+        'edition-badge': 'EDITION 2026',
+        'nav-home': 'Home',
+        'nav-gallery': 'Gallery',
+        'nav-perspectives': 'Photobooks',
+        'nav-exhibition': 'Virtual Space',
+        'theme-dark': 'DARK MODE',
+        'theme-light': 'LIGHT MODE',
+        'loading-text': 'LOADING...',
+        'empty-gallery': 'NO PHOTOGRAPHS FOUND IN THIS CATEGORY.',
+        'location-coords-label': 'LOCATION & COORDINATES',
+        'lightbox-hint': 'SWIPE, USE ARROW KEYS OR BUTTONS TO NAVIGATE • ESC TO CLOSE',
+        'footer-rights': '© 2026 MAX MA PHOTO COLLECTION. ALL RIGHTS RESERVED.'
+      },
+      tc: {
+        'brand-name': 'MaxMa Collection',
+        'edition-badge': 'EDITION 2026',
+        'nav-home': '首頁',
+        'nav-gallery': '光影藝廊',
+        'nav-perspectives': '攝影集',
+        'nav-exhibition': '虛擬展廳',
+        'theme-dark': '深色模式',
+        'theme-light': '淺色模式',
+        'loading-text': '載入中...',
+        'empty-gallery': '此分類目前沒有相片。',
+        'location-coords-label': '拍攝地點與座標',
+        'lightbox-hint': '左右滑動、使用方向鍵或按鈕切換 • 按 ESC 關閉',
+        'footer-rights': '© 2026 MAX MA 攝影典藏集．版權所有。'
+      }
+    };
+
+    function applyTranslations(dict) {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang === 'en' ? 'en' : (lang === 'sc' ? 'zh-CN' : 'zh-HK');
+
+      const btns = [
+        document.getElementById('lang-en'), document.getElementById('lang-tc'), document.getElementById('lang-sc'),
+        document.getElementById('mob-lang-en'), document.getElementById('mob-lang-tc'), document.getElementById('mob-lang-sc')
+      ];
+      btns.forEach(b => {
+        if (b) b.className = 'hover:text-white [.light_&]:hover:text-black transition-colors';
+      });
+
+      const activeIds = lang === 'en' ? ['lang-en', 'mob-lang-en'] : (lang === 'tc' ? ['lang-tc', 'mob-lang-tc'] : ['lang-sc', 'mob-lang-sc']);
+      activeIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.className = 'text-white [.light_&]:text-black font-medium transition-colors';
+      });
+
+      if (lang === 'en') {
+        applyTranslations(translations.en);
+      } else if (lang === 'tc') {
+        applyTranslations(translations.tc);
+      } else if (lang === 'sc') {
+        try {
+          const converter = OpenCC.Converter({ from: 'hk', to: 'cn' });
+          const scDict = {};
+          for (const key in translations.tc) scDict[key] = converter(translations.tc[key]);
+          applyTranslations(scDict);
+        } catch (e) {
+          applyTranslations(translations.tc);
+        }
+      }
+
+      window.dispatchEvent(new CustomEvent('language-changed', { detail: { lang } }));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try { lucide.createIcons(); } catch (e) {}
+      setLanguage('en');
+    });
+  </script>
+</body>
+</html>
